@@ -36,6 +36,9 @@ namespace Game.View.UI
         private RectTransform _shopRect;
 
         private Tween _moveTween;
+        private PanelType _currentPanel = PanelType.Main;
+        private bool _initialized;
+        private bool _layoutChanged;
 
         private void Awake()
         {
@@ -46,7 +49,22 @@ namespace Game.View.UI
 
         private void Start()
         {
+            Canvas.ForceUpdateCanvases();
             SetUpPanels();
+            _initialized = true;
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            _layoutChanged = true;
+        }
+
+        private void LateUpdate()
+        {
+            if (!_initialized || !_layoutChanged) return;
+            _layoutChanged = false;
+            Canvas.ForceUpdateCanvases();
+            MoveTo(_currentPanel, animate: false);
         }
 
         private void OnEnable()
@@ -83,7 +101,10 @@ namespace Game.View.UI
 
         public List<Vector2> GetPanelPositions(PanelType target = PanelType.Main)
         {
-            float w = GetScreenWidth();
+            float screenWidth = GetScreenWidth();
+            float contentExtent = Mathf.Max(GetPanelExtent(_shopRect),
+                Mathf.Max(GetPanelExtent(_mainRect), GetPanelExtent(_loginRect)));
+            float w = Mathf.Max(screenWidth, screenWidth * 0.5f + contentExtent + 1f);
 
             // Độ dời để đưa target panel về giữa (X = 0)
             float offset = target switch
@@ -102,6 +123,15 @@ namespace Game.View.UI
             };
         }
 
+        private static float GetPanelExtent(RectTransform panel)
+        {
+            if (panel == null || panel.parent == null) return 0f;
+            Bounds bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(panel.parent, panel);
+            // Remove the current slide offset to measure the content at its centered position.
+            return Mathf.Max(Mathf.Abs(bounds.min.x - panel.localPosition.x),
+                Mathf.Abs(bounds.max.x - panel.localPosition.x));
+        }
+
         private void SetUpPanels()
         {
             MoveTo(PanelType.Main, animate: false);
@@ -109,6 +139,7 @@ namespace Game.View.UI
 
         public void MoveTo(PanelType target, bool animate = true)
         {
+            _currentPanel = target;
             panelPos = GetPanelPositions(target);
 
             _moveTween.Stop();
