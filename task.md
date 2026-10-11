@@ -24,6 +24,24 @@ Ad requests remain pending until a callback or a session change. Payment can sti
 
 ## Handoff
 
+### Follow-up: Apply LevelDeconstruction analysis to all Levels (2026-10-10)
+
+The user clarified to use the existing Difficulty Analyzer tool. Ran its actual `DifficultyAnalysisJob` on Level 1-50 with default solver enabled and 2,000,000 nodes per Level. All 50 levels were valid and produced a proven exact M*. Each tool result matched the LevelDeconstruction tab's M* value.
+
+Updated only `levelMove` in each of the 50 `Assets/Data/Level/Level N.asset` files to that exact M*. New limits range from 1 to 12. Existing grid layouts, people, conditions, assets and references were not changed. Static readback confirms all files match the analyzer and sheet values. No tests were run, per user preference. Gameplay feel/forgiveness is not verified; using M* leaves zero moves for mistakes or extra rearrangements.
+
+Original Level assets are backed up at `C:/Users/ducto/.codex/backups/WannaSitHere-Refactor/levels-before-Mstar-7b823b17/`. The temporary analyzer helper was removed. Changes are uncommitted.
+
+### Follow-up: Sync move budgets to Difficulty Analyzer / LevelDeconstruction
+
+1. Read `LevelDeconstruction` M* for Levels 1-50 and run the project's existing `DifficultyAnalysisJob` with its default settings (2,000,000 nodes) on every `LevelDataSO` → complete: 50/50 were valid; all returned `HasExactMoves` and `SolverExact`; all M* values match the sheet.
+2. Set each `levelMove` to its proven M* → complete: all 50 LevelDataSO assets updated. Static readback confirms each asset differs from its original backup only at the `levelMove` field; result range is 1-12.
+3. Review changed data and cleanup the temporary analyzer → complete: temporary Editor script removed; `git diff --check` passes. Tests were not run, per the user's preference for data/config edits. Playability/difficulty feel is Not verified.
+
+Backup of all pre-update level assets: `C:/Users/ducto/.codex/backups/WannaSitHere-Refactor/levels-before-Mstar-7b823b17/`.
+
+The resulting limits equal the theoretical minimum moves, so each level allows no mistakes or extra rearrangements. Existing move limits were 15-25. Keep this consequence visible for future balance work.
+
 ### Follow-up: Pay scatter and configurable return delay
 
 User added CurrencyScatterAnimation to PayButton and requested immediate scatter on successful payment, configurable time before returning to gameplay, and continuation of the scatter after LosePanel hides.
@@ -41,3 +59,11 @@ The return delay is configured on UIManager under Paid Continue Feedback; the Pa
 - MainScene has five channel references and one new event raiser/listener per Lose button. Five SO assets and Unity-generated metadata were created under Assets/Data/Events/.
 - A temporary Editor authoring script wired and saved the scene, then was removed with its metadata. An unrelated automatic Light2D version serialization change was reverted; remaining scene additions are only continuation wiring.
 - Previous work is archived in tasks/archive/2026-10-10-person-game-feel.md.
+
+### Follow-up: Hide side panels across device widths (2026-10-11)
+
+1. Inspect PanelController and MainScene layout -> confirmed: panels slide by one Canvas width, while fixed-size child content can extend beyond the panel on narrow aspect ratios.
+2. Compute slide spacing from the Canvas width and the maximum horizontal extent of each panel including descendants -> implemented in Assets/Game/View/UI/PanelController.cs. Force layout before initial placement and recalculate the selected panel positions after Canvas dimension changes.
+3. Verify -> Game.View compiled successfully in Unity 6000.3.25f1 (Temp/PanelBoundsCompile.log); focused git diff --check passed. No tests added/run per user preference. Device visuals, navigation animation and runtime resizing are Not verified; check Main/Shop/Login on narrow phones and tablets.
+
+Only PanelController.cs and this handoff were intentionally changed for this request. Existing asset/settings changes preserved. No commit made.
