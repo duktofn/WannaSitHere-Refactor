@@ -6,6 +6,9 @@
 
 Với thao tác kéo thả và đổi chỗ, người chơi từng bước đưa khách từ hàng chờ vào bàn. Câu đố nằm ở cách các yêu cầu tác động lẫn nhau: đưa một người đến đúng ghế có thể giải quyết nhiều vấn đề cùng lúc, nhưng cũng có thể làm một người đang vui trở nên khó chịu. Số lượt di chuyển có hạn khiến thứ tự sắp xếp trở thành một phần của lời giải.
 
+![[GameplayDemo.mp4]]
+
+
 Repository này là phiên bản **Refactor** của [WannaSitHere](https://github.com/gcc-dtung/WannaSitHere), được phát triển bằng Unity và C#. Phiên bản này tiếp tục phát triển ý tưởng giải đố chỗ ngồi với luật về người ngồi cạnh, món ăn và các vật phẩm hỗ trợ.
 
 | Đặc điểm | Nội dung |
