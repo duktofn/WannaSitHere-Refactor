@@ -5,8 +5,7 @@
         "Game.Core",
         "Game.App",
         "Game.Events",
-        "Game.Data",
-        "Game.Editor"
+        "Game.Data"
     ],
     "includePlatforms": [
         "Editor"
