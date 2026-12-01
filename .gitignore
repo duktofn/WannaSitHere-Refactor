@@ -38,6 +38,20 @@
 .vs/
 .vscode/
 .idea/
+.obsidian/
+.agents/
+.codex/
+.claude/
+AGENTS.md
+PROJECT.md
+codebase.md
+decisions.md
+task.md
+tasks/
+
+# Unity IL2CPP / Burst build artifacts
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
 
 # Gradle cache directory
 .gradle/

@@ -171,9 +171,3 @@ Hướng dẫn trong game giới thiệu thao tác và cơ chế. Biểu cảm, 
 ### Dự án gốc
 
 [**WannaSitHere — gcc-dtung**](https://github.com/gcc-dtung/WannaSitHere) là dự án gốc mà phiên bản refactor này tiếp nối. Repository gốc có phần giới thiệu, video gameplay và thông tin đội ngũ thực hiện để tham khảo về xuất phát điểm của trò chơi.
-
-### Tài liệu thiết kế
-
-[**WannaSitHere — Raw Game Design Document**](WannaSitHere_RawGDD.md) mô tả các thành phần và cơ chế gameplay của dự án.
-
-README này ưu tiên luật đã triển khai trong mã nguồn. Một số mô tả trong bản thiết kế có thể chưa đồng bộ, chẳng hạn di chuyển giữa các ghế trong hàng chờ hiện vẫn tốn một lượt.
