@@ -595,12 +595,6 @@ namespace Game.View.Tutorial
                 _rootRect.SetAsLastSibling();
             }
 
-            public void ShowDimmedClear(string message, Rect messageBounds)
-            {
-                ShowClear(message, messageBounds);
-                _background.color = new Color(0f, 0f, 0f, DimAlpha);
-            }
-
             public void SetTapAnywhereCallback(Action callback)
             {
                 ClearTapAnywhereCallback();

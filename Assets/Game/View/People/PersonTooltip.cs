@@ -54,6 +54,7 @@ namespace Game.View.People
         private readonly SpriteRenderer[] _conditionCheckboxes = new SpriteRenderer[MaxConditions];
 
         public bool IsShowingTooltip => _isShowTooltips;
+        public Transform TooltipRoot => tooltipsRoot.transform;
         public event Action Tapped;
 
         private void Awake()

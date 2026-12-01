@@ -273,9 +273,14 @@ namespace Game.View.Tutorial
             _stage = Stage.HoldCoolyTooltip;
             _remainingTime = TooltipHoldDuration;
             LockGameplayInput();
-            _overlay.ShowDimmedClear(
+            _overlay.Show(
                 "Oh, this is the cool guy.\nEverybody have their own trait.\nLike this one is \"Cool\"",
-                CoolyExplanationBounds);
+                CoolyExplanationBounds,
+                null,
+                null,
+                false,
+                _coolyView.transform,
+                _coolyTooltip.TooltipRoot);
             _overlay.SetInputBlocked(true);
         }
 
