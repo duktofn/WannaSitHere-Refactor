@@ -87,6 +87,20 @@ namespace Game.Bootstrap
 
         public bool IsGameplayInputEnabled => _gridManager != null && _gridManager.IsGameplayInputEnabled;
 
+        public Task PlayLevelSpawnAsync(CancellationToken cancellationToken)
+        {
+            return _gridManager != null
+                ? _gridManager.PlayLevelSpawnAsync(cancellationToken)
+                : Task.CompletedTask;
+        }
+
+        public Task PlayWinFeedbackAsync(CancellationToken cancellationToken)
+        {
+            return _gridManager != null
+                ? _gridManager.PlayWinFeedbackAsync(cancellationToken)
+                : Task.CompletedTask;
+        }
+
         public void SetGameplayInputEnabled(bool enabled)
         {
             _gridManager?.SetGameplayInputEnabled(enabled);

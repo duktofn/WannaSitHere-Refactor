@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using Game.App;
 using Game.Core.Board;
 using Game.Core.Levels;
@@ -228,6 +229,93 @@ namespace Game.Tests.PlayMode
             AssertVector(source.transform.position, first.transform.position);
             AssertVisualsRestored(first);
             Assert.AreEqual(movesBefore, level.CurrentMove);
+        }
+
+        [UnityTest]
+        public IEnumerator WinPulse_WaitsForHappyLandingAndHopToFinish()
+        {
+            GameObject owner = CreateObject("WinFeedbackGrid");
+            GridManager grid = owner.AddComponent<GridManager>();
+            var settings = new SerializedObject(grid);
+            settings.FindProperty("gridRoot").objectReferenceValue = owner.transform;
+            settings.FindProperty("cellPrefabs").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/InGame/CellPrefabs.prefab");
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var person = new PersonRuntimeData("Test", PersonTrait.Cool, null, null);
+            var cell = new CellRuntimeData(Vector2Int.zero, CellType.Seat,
+                Vector2.one, person, Food.Any, null, GridId.MainGrid);
+            var main = new Grid<CellRuntimeData>(Vector2Int.one);
+            main.Set(0, 0, cell);
+            var level = new LevelRuntimeData(10, main, new Grid<CellRuntimeData>(Vector2Int.one));
+            grid.Initialize(level, new LevelManager(level, new List<Vector2Int>()));
+            grid.CreateMainGrid();
+            var spawn = grid.PlayLevelSpawnAsync(CancellationToken.None);
+            while (!spawn.IsCompleted) yield return null;
+            Assert.IsFalse(spawn.IsFaulted);
+
+            PersonView view = grid.FindPersonView(person);
+            Transform body = view.transform.Find("PersonBody");
+            view.RuntimeData.SetState(PersonState.Normal);
+            view.PrepareForPlacement();
+            view.RuntimeData.SetState(PersonState.Happy);
+            // Match the real flow: outcome first, then PersonMover schedules the snap.
+            var win = grid.PlayWinFeedbackAsync(CancellationToken.None);
+            view.MoveToSeat(Vector3.right, 0.08f, Ease.Linear);
+            float hopPeak = 0f;
+            float scalePeak = 1f;
+            float deadline = Time.realtimeSinceStartup + 4f;
+            while (!win.IsCompleted && Time.realtimeSinceStartup < deadline)
+            {
+                hopPeak = Mathf.Max(hopPeak, body.localPosition.y);
+                scalePeak = Mathf.Max(scalePeak, view.transform.localScale.x);
+                if (view.IsPlayingFeedback)
+                    AssertVector(Vector3.one, view.transform.localScale);
+                yield return null;
+            }
+            Assert.IsTrue(win.IsCompleted && !win.IsFaulted);
+            Assert.Greater(hopPeak, 0.1f, "Happy hop must play before the win pulse.");
+            Assert.Greater(scalePeak, 1.1f, "The win pulse must still play afterwards.");
+            AssertVisualsRestored(view);
+            AssertVector(Vector3.one, view.transform.localScale);
+        }
+
+        [UnityTest]
+        public IEnumerator DragFeedback_FollowsDirectionAndResetsOnReleaseInputLockAndDisable()
+        {
+            PersonView view = CreatePerson();
+            Transform body = view.transform.Find("PersonBody");
+            Transform face = view.transform.Find("PersonFace");
+            var settings = new SerializedObject(view);
+            settings.FindProperty("_dragSwayAngle").floatValue = 0f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            view.BeginDragFeedback();
+            for (int i = 0; i < 20; i++)
+            {
+                view.transform.position += Vector3.right * (4f * Time.deltaTime);
+                yield return null;
+            }
+            Assert.Less(Mathf.DeltaAngle(0f, body.localEulerAngles.z), -2f);
+            Assert.Less(Quaternion.Angle(body.localRotation, face.localRotation), 0.001f);
+            Assert.Less(Quaternion.Angle(Quaternion.identity, view.transform.rotation), 0.001f);
+            for (int i = 0; i < 20; i++)
+            {
+                view.transform.position += Vector3.left * (4f * Time.deltaTime);
+                yield return null;
+            }
+            Assert.Greater(Mathf.DeltaAngle(0f, body.localEulerAngles.z), 2f);
+            view.EndDragFeedback();
+            AssertVisualsRestored(view);
+            view.BeginDragFeedback();
+            view.transform.position += Vector3.right;
+            yield return null;
+            view.SetInputEnabled(false);
+            AssertVisualsRestored(view);
+            view.BeginDragFeedback();
+            view.transform.position += Vector3.right;
+            yield return null;
+            view.gameObject.SetActive(false);
+            view.gameObject.SetActive(true);
+            AssertVisualsRestored(view);
         }
 
         private PersonView CreatePerson()

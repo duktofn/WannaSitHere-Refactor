@@ -41,6 +41,13 @@ namespace Game.View.People
         [SerializeField, Range(0f, 30f)] private float _angryShakeAngle = 8f;
         [SerializeField, Min(1)] private int _angryShakeCycles = 3;
 
+        [Header("Drag Feedback")]
+        [SerializeField, Range(0f, 30f)] private float _dragTiltAngle = 14f;
+        [SerializeField, Min(0f)] private float _dragTiltPerSpeed = 3f;
+        [SerializeField, Range(0f, 15f)] private float _dragSwayAngle = 3f;
+        [SerializeField, Min(0f)] private float _dragSwayFrequency = 2.5f;
+        [SerializeField, Min(0.01f)] private float _dragSmoothTime = 0.08f;
+
         private PersonRuntimeData _person;
         private VfxPlayer _vfxPlayer;
         private AudioPlayer _audioPlayer;
@@ -56,9 +63,16 @@ namespace Game.View.People
         private PersonState _feedbackState;
         private float _landingDuration;
         private float _reactionDuration;
+        private bool _isDragging;
+        private Vector3 _previousDragPosition;
+        private float _dragElapsed;
+        private float _dragAngle;
+        private float _dragAngularVelocity;
 
         public PersonRuntimeData RuntimeData => _person;
         public PersonTooltip Tooltip => personTooltip;
+        public bool IsPlacing => _isPlacing;
+        public bool IsPlayingFeedback => _isPlacing || _feedbackTween.isAlive;
 
         private void Awake()
         {
@@ -134,6 +148,41 @@ namespace Game.View.People
             personTooltip?.SetInputEnabled(enabled);
         }
 
+        public void BeginDragFeedback()
+        {
+            CancelFeedback();
+            _isDragging = true;
+            _previousDragPosition = transform.position;
+            _dragElapsed = 0f;
+            _dragAngle = 0f;
+            _dragAngularVelocity = 0f;
+        }
+
+        public void EndDragFeedback()
+        {
+            if (!_isDragging)
+                return;
+
+            _isDragging = false;
+            ApplyVisualOffset(Vector3.zero, Vector3.one, 0f);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_isDragging || Time.deltaTime <= 0f)
+                return;
+
+            Vector3 velocity = (transform.position - _previousDragPosition) / Time.deltaTime;
+            _previousDragPosition = transform.position;
+            _dragElapsed += Time.deltaTime;
+            float tilt = Mathf.Clamp(-velocity.x * _dragTiltPerSpeed, -_dragTiltAngle, _dragTiltAngle);
+            float sway = Mathf.Sin(_dragElapsed * 2f * Mathf.PI * _dragSwayFrequency) *
+                         _dragSwayAngle * Mathf.Clamp01(velocity.magnitude);
+            _dragAngle = Mathf.SmoothDampAngle(_dragAngle, tilt + sway,
+                ref _dragAngularVelocity, _dragSmoothTime);
+            ApplyVisualOffset(Vector3.zero, Vector3.one, _dragAngle);
+        }
+
         public void PrepareForPlacement()
         {
             CancelFeedback();
@@ -155,6 +204,7 @@ namespace Game.View.People
 
         public void CancelFeedback()
         {
+            _isDragging = false;
             _isPlacing = false;
             _placementTween.Stop();
             _feedbackTween.Stop();
@@ -251,7 +301,7 @@ namespace Game.View.People
             ApplyState(state);
 
             // Moving people react at their destination; neighbours react immediately.
-            if (!_isPlacing)
+            if (!_isPlacing && !_isDragging)
                 PlayFeedback(false);
         }
 

@@ -3246,8 +3246,8 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1606493272}
   - {fileID: 104004713}
+  - {fileID: 1606493272}
   - {fileID: 1089832892}
   - {fileID: 532046482}
   - {fileID: 2029385012}
@@ -9186,6 +9186,12 @@ MonoBehaviour:
   - {x: 0, y: 1}
   - {x: 0, y: -1}
   gridRoot: {fileID: 788058378}
+  _spawnDuration: 0.25
+  _personSpawnInterval: 0.1
+  _spawnPeakScale: 1.15
+  _winFeedbackDuration: 1
+  _winPeakScale: 1.5
+  _winPanelDelay: 0.5
   _vfxPlayer: {fileID: 2200000000000000003}
   _audioPlayer: {fileID: 312201326}
 --- !u!1 &789834092

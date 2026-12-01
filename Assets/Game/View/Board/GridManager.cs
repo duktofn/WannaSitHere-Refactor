@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using PrimeTween;
 using UnityEngine;
 using Game.Core.Board;
 using Game.Core.Booster;
@@ -30,6 +34,19 @@ namespace Game.View.Board
             Vector2Int.down
         };
         [SerializeField] private Transform gridRoot;
+
+        [Header("Level Spawn")]
+        [SerializeField, Min(0f)] private float _spawnDuration = 0.25f;
+        [SerializeField, Min(0f)] private float _personSpawnInterval = 0.15f;
+        [SerializeField, Min(1f)] private float _spawnPeakScale = 1.12f;
+
+        [Header("Win Feedback")]
+        [SerializeField, Min(0f)] private float _winFeedbackDuration = 0.4f;
+        [SerializeField, Min(1f)] private float _winPeakScale = 1.15f;
+        [SerializeField, Min(0f)] private float _winPanelDelay = 0.1f;
+
+        private readonly List<(Transform Target, Vector3 Scale, PersonView Person)> _spawnVisuals = new();
+        private CancellationTokenSource _animationCancellation;
 
         [Header("Visual Effects")]
         [SerializeField] private VfxPlayer _vfxPlayer;
@@ -66,6 +83,8 @@ namespace Game.View.Board
 
         public void ClearGrids()
         {
+            _animationCancellation?.Cancel();
+            _spawnVisuals.Clear();
             _vfxPlayer?.StopAll();
             _cellViewMap.Clear();
             if (gridRoot == null) return;
@@ -102,6 +121,8 @@ namespace Game.View.Board
 
                 if (c.CurrentPerson != null)
                     CheckPersonCondition(c, c.CurrentPerson, c.OwnGrid);
+
+                PrepareSpawnVisual(cellView);
             }
         }
 
@@ -132,6 +153,107 @@ namespace Game.View.Board
 
                 if (c.CurrentPerson != null)
                     CheckPersonCondition(c, c.CurrentPerson, c.OwnGrid);
+
+                PrepareSpawnVisual(cellView);
+            }
+        }
+
+        private void OnDisable()
+        {
+            _animationCancellation?.Cancel();
+        }
+
+        private void PrepareSpawnVisual(CellView cellView)
+        {
+            PersonView person = cellView.CurrentPersonView;
+            Transform target = person != null ? person.transform
+                : cellView.GetCellType() == CellType.Food ? cellView.transform : null;
+            if (target == null)
+                return;
+
+            person?.CancelFeedback();
+            _spawnVisuals.Add((target, target.localScale, person));
+            target.localScale = Vector3.zero;
+        }
+
+        public Task PlayLevelSpawnAsync(CancellationToken cancellationToken)
+        {
+            return PlayBoardAnimationAsync(true, cancellationToken);
+        }
+
+        public Task PlayWinFeedbackAsync(CancellationToken cancellationToken)
+        {
+            return PlayBoardAnimationAsync(false, cancellationToken);
+        }
+
+        private async Task PlayBoardAnimationAsync(bool spawning, CancellationToken cancellationToken)
+        {
+            _animationCancellation?.Cancel();
+            using (CancellationTokenSource animation = CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken, this.GetCancellationTokenOnDestroy()))
+            {
+                _animationCancellation = animation;
+                var visuals = _spawnVisuals.ToArray();
+                Sequence sequence = default;
+                try
+                {
+                    animation.Token.ThrowIfCancellationRequested();
+                    if (!spawning)
+                    {
+                        // The outcome is raised before PersonMover schedules the final placement.
+                        await UniTask.Yield(PlayerLoopTiming.Update, animation.Token);
+                        foreach (var visual in visuals)
+                        {
+                            PersonView person = visual.Person;
+                            if (person != null)
+                                await UniTask.WaitUntil(() => person == null || !person.IsPlayingFeedback,
+                                    cancellationToken: animation.Token);
+                        }
+                    }
+
+                    float duration = Mathf.Max(0f, spawning ? _spawnDuration : _winFeedbackDuration);
+                    float peak = Mathf.Max(1f, spawning ? _spawnPeakScale : _winPeakScale);
+                    float growDuration = duration * (spawning ? 0.7f : 0.5f);
+                    int personIndex = 0;
+                    foreach (var visual in visuals)
+                    {
+                        if (visual.Target == null || !visual.Target.gameObject.activeInHierarchy ||
+                            (!spawning && visual.Person == null))
+                            continue;
+
+                        visual.Person?.CancelFeedback();
+                        Tween.StopAll(visual.Target);
+                        Vector3 startScale = spawning ? Vector3.zero : visual.Scale;
+                        visual.Target.localScale = startScale;
+                        float delay = spawning && visual.Person != null
+                            ? personIndex++ * Mathf.Max(0f, _personSpawnInterval) : 0f;
+                        if (duration <= 0f)
+                            continue;
+
+                        if (!sequence.isAlive)
+                            sequence = Sequence.Create(useUnscaledTime: true);
+                        sequence.Insert(delay, Tween.Scale(visual.Target, startScale,
+                            visual.Scale * peak, growDuration, Ease.OutCubic));
+                        sequence.Insert(delay + growDuration, Tween.Scale(visual.Target,
+                            visual.Scale * peak, visual.Scale, duration - growDuration, Ease.InOutSine));
+                    }
+
+                    await UniTask.WaitUntil(() => !sequence.isAlive, cancellationToken: animation.Token);
+                    if (!spawning && _winPanelDelay > 0f)
+                        await UniTask.Delay(System.TimeSpan.FromSeconds(_winPanelDelay),
+                            ignoreTimeScale: true, cancellationToken: animation.Token);
+                }
+                finally
+                {
+                    sequence.Stop();
+                    foreach (var visual in visuals)
+                    {
+                        if (visual.Target != null && (spawning || visual.Person != null))
+                            visual.Target.localScale = visual.Scale;
+                    }
+                    if (_animationCancellation == animation)
+                        _animationCancellation = null;
+                }
             }
         }
 

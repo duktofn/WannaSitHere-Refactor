@@ -12,6 +12,8 @@ namespace Game.App
     {
         Task CloseTransitionAsync(CancellationToken cancellationToken);
         Task OpenTransitionAsync(CancellationToken cancellationToken);
+        Task PlayLevelSpawnAsync(CancellationToken cancellationToken);
+        Task PlayWinFeedbackAsync(CancellationToken cancellationToken);
         bool IsGameplayInputEnabled { get; }
         void SetGameplayInputEnabled(bool enabled);
         void ShowGameScreen(int levelNumber);

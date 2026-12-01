@@ -28,7 +28,7 @@ namespace Game.Tests.EditMode
             await manager.PlayLevelAsync();
 
             CollectionAssert.AreEqual(
-                new[] { "prepare", "close", "activate", "show-game", "open", "game-audio", "level-ready" },
+                new[] { "prepare", "close", "activate", "show-game", "open", "spawn", "game-audio", "level-ready" },
                 trace);
             Assert.AreEqual(1, manager.ActiveLevelNumber);
             Assert.IsNotNull(manager.ActiveLevelManager);
@@ -143,6 +143,66 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(5, manager.CurrentLevel);
         }
 
+        [Test]
+        public async Task SpawnCompletionGatesGameplayReadinessAndTutorials()
+        {
+            FakePresentation presentation = new FakePresentation { BlockSpawn = true };
+            GameManager manager = CreateManager(new FakeLevelLoader(null), presentation, new FakeGameDataStore());
+            int readyCount = 0;
+            int tutorialCount = 0;
+            manager.LevelReady += _ => readyCount++;
+            manager.TutorialTriggerFired += _ => tutorialCount++;
+
+            Task load = manager.PlayLevelAsync(2);
+
+            Assert.IsFalse(load.IsCompleted);
+            Assert.IsFalse(presentation.IsGameplayInputEnabled);
+            Assert.AreEqual(0, readyCount);
+            Assert.AreEqual(0, tutorialCount);
+
+            presentation.ReleaseSpawn();
+            await load;
+
+            Assert.IsTrue(presentation.IsGameplayInputEnabled);
+            Assert.AreEqual(1, readyCount);
+            Assert.Greater(tutorialCount, 0);
+        }
+
+        [Test]
+        public async Task WinPanelWaitsForFeedbackWithGameplayDisabled()
+        {
+            FakePresentation presentation = new FakePresentation { BlockWinFeedback = true };
+            GameManager manager = CreateManager(new FakeLevelLoader(null), presentation, new FakeGameDataStore());
+            await manager.PlayLevelAsync();
+            TaskCompletionSource<bool> win = new TaskCompletionSource<bool>();
+            manager.WinAccepted += () => win.TrySetResult(true);
+
+            manager.ForceWin();
+
+            Assert.IsFalse(win.Task.IsCompleted);
+            Assert.IsFalse(presentation.IsGameplayInputEnabled);
+            presentation.ReleaseWinFeedback();
+            await win.Task;
+        }
+
+        [Test]
+        public async Task RestartDuringWinFeedbackSuppressesOldWinPanel()
+        {
+            FakePresentation presentation = new FakePresentation { BlockWinFeedback = true };
+            GameManager manager = CreateManager(new FakeLevelLoader(null), presentation, new FakeGameDataStore());
+            await manager.PlayLevelAsync();
+            int winCount = 0;
+            manager.WinAccepted += () => winCount++;
+            manager.ForceWin();
+
+            await manager.RestartLevelAsync();
+            presentation.ReleaseWinFeedback();
+            await Task.Yield();
+
+            Assert.AreEqual(0, winCount);
+            Assert.IsTrue(presentation.IsGameplayInputEnabled);
+        }
+
         private static GameManager CreateManager(
             FakeLevelLoader loader,
             FakePresentation presentation,
@@ -210,8 +270,12 @@ namespace Game.Tests.EditMode
         {
             private readonly List<string> _trace;
             private readonly TaskCompletionSource<bool> _closeRelease = new TaskCompletionSource<bool>();
+            private readonly TaskCompletionSource<bool> _spawnRelease = new TaskCompletionSource<bool>();
+            private readonly TaskCompletionSource<bool> _winRelease = new TaskCompletionSource<bool>();
 
             public bool BlockFirstClose;
+            public bool BlockSpawn;
+            public bool BlockWinFeedback;
             public int CloseCount;
             public bool IsGameplayInputEnabled { get; private set; } = true;
 
@@ -237,6 +301,23 @@ namespace Game.Tests.EditMode
             }
 
             public void SetGameplayInputEnabled(bool enabled) => IsGameplayInputEnabled = enabled;
+            public async Task PlayLevelSpawnAsync(CancellationToken cancellationToken)
+            {
+                _trace?.Add("spawn");
+                if (BlockSpawn)
+                    await _spawnRelease.Task;
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            public async Task PlayWinFeedbackAsync(CancellationToken cancellationToken)
+            {
+                if (BlockWinFeedback)
+                    await _winRelease.Task;
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            public void ReleaseSpawn() => _spawnRelease.TrySetResult(true);
+            public void ReleaseWinFeedback() => _winRelease.TrySetResult(true);
             public void ShowGameScreen(int levelNumber) => _trace?.Add("show-game");
             public void ShowHomeScreen(int levelNumber) { }
             public void EnterGameAudio() => _trace?.Add("game-audio");

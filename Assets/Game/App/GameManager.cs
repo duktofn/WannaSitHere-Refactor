@@ -31,6 +31,7 @@ namespace Game.App
         private LevelManager _activeLevelManager;
         private LevelManager _pendingContinueAdLevel;
         private CancellationTokenSource _paidContinueCancellation;
+        private CancellationTokenSource _winFeedbackCancellation;
         private SessionState _sessionState;
         private bool _sessionOutcomeAccepted;
         private bool _hasHandledApplicationReady;
@@ -238,6 +239,7 @@ namespace Game.App
 
         public async Task BackToHomeAsync(CancellationToken cancellationToken = default(CancellationToken))
         {
+            _winFeedbackCancellation?.Cancel();
             _paidContinueCancellation?.Cancel();
             CancelContinueAd();
             _currentOperation?.Cancel();
@@ -560,6 +562,7 @@ namespace Game.App
 
         public void CancelPendingOperations()
         {
+            _winFeedbackCancellation?.Cancel();
             _paidContinueCancellation?.Cancel();
             CancelContinueAd();
             _currentOperation?.Cancel();
@@ -605,6 +608,7 @@ namespace Game.App
                     }
 
                     operation.Token.ThrowIfCancellationRequested();
+                    _winFeedbackCancellation?.Cancel();
                     CancelActiveTutorial();
                     _presentation?.SetGameplayInputEnabled(false);
                     inputDisabled = true;
@@ -622,6 +626,10 @@ namespace Game.App
                     _presentation?.ShowGameScreen(levelNumber);
                     await OpenTransitionAsync(operation.Token);
                     transitionStarted = false;
+                    operation.Token.ThrowIfCancellationRequested();
+
+                    if (_presentation != null)
+                        await _presentation.PlayLevelSpawnAsync(operation.Token);
                     operation.Token.ThrowIfCancellationRequested();
 
                     _activeLevelManager = newLevelManager;
@@ -709,16 +717,37 @@ namespace Game.App
             if (outcome == LevelOutcome.Won)
             {
                 _sessionState = SessionState.Won;
+                _presentation?.SetGameplayInputEnabled(false);
                 _gameData.currentLevel = Math.Max(CurrentLevel, ActiveLevelNumber + 1);
                 SaveGame();
                 LevelNumberChanged?.Invoke(CurrentLevel);
-                WinAccepted?.Invoke();
+                CancellationTokenSource cancellation = new CancellationTokenSource();
+                _winFeedbackCancellation = cancellation;
+                ObserveCommand(PresentWinAsync(source, cancellation));
             }
             else
             {
                 _sessionState = SessionState.Lost;
                 _presentation?.SetGameplayInputEnabled(false);
                 LoseAccepted?.Invoke();
+            }
+        }
+
+        private async Task PresentWinAsync(LevelManager source, CancellationTokenSource cancellation)
+        {
+            try
+            {
+                if (_presentation != null)
+                    await _presentation.PlayWinFeedbackAsync(cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (_sessionState == SessionState.Won && source == _activeLevelManager)
+                    WinAccepted?.Invoke();
+            }
+            finally
+            {
+                if (_winFeedbackCancellation == cancellation)
+                    _winFeedbackCancellation = null;
+                cancellation.Dispose();
             }
         }
 

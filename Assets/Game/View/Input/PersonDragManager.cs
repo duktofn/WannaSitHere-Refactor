@@ -25,6 +25,7 @@ namespace Game.View.Input
         private Vector3 lastDragWorldPos;
         private bool hasLastDragWorldPos;
         private bool _inputEnabled = true;
+        private PersonView _personView;
 
         public CellView CurrentCell => currentCell;
         public event Action DragStarted;
@@ -33,6 +34,8 @@ namespace Game.View.Input
         public void SetInputEnabled(bool enabled)
         {
             _inputEnabled = enabled;
+            if (!enabled)
+                _personView?.EndDragFeedback();
         }
 
         public void Initialize(
@@ -62,6 +65,7 @@ namespace Game.View.Input
         private void Awake()
         {
             col = GetComponent<Collider2D>();
+            _personView = GetComponent<PersonView>();
         }
 
         public void OnBeginDrag(PointerEventData eventData)
@@ -75,6 +79,7 @@ namespace Game.View.Input
                 personTooltip.Hide();
 
             personMove.BeginMove(transform, col, transform.position, currentCell);
+            _personView?.BeginDragFeedback();
             lastDragWorldPos = GetPointerWorldPos(eventData);
             hasLastDragWorldPos = true;
             personMove.DragTo(transform, lastDragWorldPos);
@@ -102,6 +107,7 @@ namespace Game.View.Input
         public void OnEndDrag(PointerEventData eventData)
         {
             hasLastDragWorldPos = false;
+            _personView?.EndDragFeedback();
             Tween.Scale(transform, 1f, playTime, scaleEase);
 
             if (personMove == null)
