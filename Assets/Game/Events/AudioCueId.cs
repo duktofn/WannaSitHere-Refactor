@@ -14,6 +14,21 @@ namespace Game.Events
         Win,
         Lose,
         Claim,
-        Spend
+        Spend,
+        PersonPickup,
+        PersonDrop,
+        PersonSwap,
+        PersonAngry,
+        PersonSpawn,
+        CoinBurst,
+        CoinTick,
+        CoinComplete,
+        BoosterUndo,
+        BoosterMoreMoves,
+        TooltipOpen,
+        PanelSlide,
+        PanelOpen,
+        PanelClose,
+        ActionDenied
     }
 }

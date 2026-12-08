@@ -71,6 +71,15 @@ namespace Game.View.Audio
         /// <summary>Plays one catalogued UI or SFX cue.</summary>
         public void Play(AudioCueId cue)
         {
+            Play(cue, 1f);
+        }
+
+        /// <summary>
+        /// Plays one catalogued UI or SFX cue with an additional pitch multiplier
+        /// (useful for ascending coin arrival ticks or staggered board spawn pops).
+        /// </summary>
+        public void Play(AudioCueId cue, float pitchMultiplier)
+        {
             if (catalog == null)
             {
                 Debug.LogError("[AudioPlayer] AudioCatalogSO is not assigned.", this);
@@ -97,9 +106,10 @@ namespace Game.View.Audio
             if (entry.Cooldown > 0f)
                 _nextAllowedCueTime[cue] = now + entry.Cooldown;
 
-            float pitch = UnityEngine.Random.Range(
+            float basePitch = UnityEngine.Random.Range(
                 Mathf.Min(entry.PitchMin, entry.PitchMax),
                 Mathf.Max(entry.PitchMin, entry.PitchMax));
+            float pitch = Mathf.Clamp(basePitch * Mathf.Max(0.1f, pitchMultiplier), 0.1f, 3f);
 
             if (entry.Bus == AudioBus.UI)
             {

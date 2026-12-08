@@ -17,35 +17,46 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: a550cb02580f00c40b4ba02aeff3acb4, type: 3}
     bus: 0
-    volume: 1
-    pitchMin: 1
-    pitchMax: 1
+    volume: 0.85
+    pitchMin: 0.97
+    pitchMax: 1.03
     cooldown: 0.04
     allowOverlap: 1
   - cue: 1
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: c5ead423ea824ff5ee963db25014a4aa, type: 3}
     bus: 0
-    volume: 1
-    pitchMin: 1
-    pitchMax: 1
-    cooldown: 0
-    allowOverlap: 0
+    volume: 0.75
+    pitchMin: 0.98
+    pitchMax: 1.02
+    cooldown: 0.05
+    allowOverlap: 1
   - cue: 2
     clips:
-    - {fileID: 8300000, guid: 79c3cb7a26813d146b07c293b0324039, type: 3}
+    - {fileID: 8300000, guid: 955708ad380f45c17eb101403b57dae4, type: 3}
     bus: 1
-    volume: 1
-    pitchMin: 1
-    pitchMax: 1
+    volume: 0.9
+    pitchMin: 0.97
+    pitchMax: 1.03
     cooldown: 0
-    allowOverlap: 0
+    allowOverlap: 1
   - cue: 3
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: f20f9f8ea771efafd7db942cc5ff2e48, type: 3}
+    bus: 1
+    volume: 0.85
+    pitchMin: 0.96
+    pitchMax: 1.05
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 4
+    clips:
+    - {fileID: 8300000, guid: c7ac48c49eec0ec4d84402020333dee4, type: 3}
     bus: 1
     volume: 1
     pitchMin: 1
     pitchMax: 1
-    cooldown: 0
+    cooldown: 0.4
     allowOverlap: 0
   - cue: 5
     clips:
@@ -56,32 +67,159 @@ MonoBehaviour:
     pitchMax: 1
     cooldown: 0.4
     allowOverlap: 0
-  - cue: 4
-    clips:
-    - {fileID: 8300000, guid: c7ac48c49eec0ec4d84402020333dee4, type: 3}
-    bus: 1
-    volume: 1
-    pitchMin: 1
-    pitchMax: 1
-    cooldown: 0.4
-    allowOverlap: 0
   - cue: 6
     clips:
     - {fileID: 8300000, guid: c7e63d8131772fe4ab154708b319f0ea, type: 3}
     bus: 0
-    volume: 1
+    volume: 0.8
     pitchMin: 1
     pitchMax: 1
-    cooldown: 0
-    allowOverlap: 0
+    cooldown: 0.05
+    allowOverlap: 1
   - cue: 7
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 3446dc9b1caf8db9780bf597e2a214cd, type: 3}
     bus: 0
-    volume: 1
+    volume: 0.85
+    pitchMin: 0.98
+    pitchMax: 1.02
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 8
+    clips:
+    - {fileID: 8300000, guid: efac29dd3bdd00226eadf6ab1f906578, type: 3}
+    bus: 1
+    volume: 0.75
+    pitchMin: 0.95
+    pitchMax: 1.06
+    cooldown: 0.03
+    allowOverlap: 1
+  - cue: 9
+    clips:
+    - {fileID: 8300000, guid: 7a16ca232f7daf6f816152cf784d8833, type: 3}
+    bus: 1
+    volume: 0.8
+    pitchMin: 0.95
+    pitchMax: 1.05
+    cooldown: 0.03
+    allowOverlap: 1
+  - cue: 10
+    clips:
+    - {fileID: 8300000, guid: c38fcd6e76d53586f6f1990b31343ef1, type: 3}
+    bus: 1
+    volume: 0.75
+    pitchMin: 0.96
+    pitchMax: 1.04
+    cooldown: 0.04
+    allowOverlap: 1
+  - cue: 11
+    clips:
+    - {fileID: 8300000, guid: aefdabfedc5810194eea950af96a51ad, type: 3}
+    bus: 1
+    volume: 0.8
+    pitchMin: 0.95
+    pitchMax: 1.05
+    cooldown: 0.06
+    allowOverlap: 1
+  - cue: 12
+    clips:
+    - {fileID: 8300000, guid: e112cba0752e390b81a84ae8ae9af34f, type: 3}
+    bus: 1
+    volume: 0.65
     pitchMin: 1
     pitchMax: 1
-    cooldown: 0
-    allowOverlap: 0
+    cooldown: 0.03
+    allowOverlap: 1
+  - cue: 13
+    clips:
+    - {fileID: 8300000, guid: 0ea131db76d1336595bffaa78bb7cc98, type: 3}
+    bus: 0
+    volume: 0.8
+    pitchMin: 0.97
+    pitchMax: 1.03
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 14
+    clips:
+    - {fileID: 8300000, guid: 77fd329159a6bdb28814eb326f9565d2, type: 3}
+    bus: 1
+    volume: 0.75
+    pitchMin: 0.99
+    pitchMax: 1.01
+    cooldown: 0.025
+    allowOverlap: 1
+  - cue: 15
+    clips:
+    - {fileID: 8300000, guid: 5152f2e2476e73b761a7f7630de49de6, type: 3}
+    bus: 0
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    cooldown: 0.1
+    allowOverlap: 1
+  - cue: 16
+    clips:
+    - {fileID: 8300000, guid: 2a0867fc3e9b08d3123da448fbf753f8, type: 3}
+    bus: 1
+    volume: 0.85
+    pitchMin: 0.98
+    pitchMax: 1.02
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 17
+    clips:
+    - {fileID: 8300000, guid: a5540954736306fa6463382e89404ffa, type: 3}
+    bus: 1
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 18
+    clips:
+    - {fileID: 8300000, guid: 4f51c900139ef829fe0a7811f57e6cf3, type: 3}
+    bus: 0
+    volume: 0.65
+    pitchMin: 0.96
+    pitchMax: 1.05
+    cooldown: 0.04
+    allowOverlap: 1
+  - cue: 19
+    clips:
+    - {fileID: 8300000, guid: 23786c2d67829728dbcdfd8ff09110d3, type: 3}
+    bus: 0
+    volume: 0.65
+    pitchMin: 0.97
+    pitchMax: 1.03
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 20
+    clips:
+    - {fileID: 8300000, guid: c69e234d4bfbf18a17cc727a654d13f6, type: 3}
+    bus: 0
+    volume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 21
+    clips:
+    - {fileID: 8300000, guid: 116b70adb25580ee5efbe23eb772d996, type: 3}
+    bus: 0
+    volume: 0.72
+    pitchMin: 1
+    pitchMax: 1
+    cooldown: 0.05
+    allowOverlap: 1
+  - cue: 22
+    clips:
+    - {fileID: 8300000, guid: 29ee8b19b8f856c4601a6b2e380049c9, type: 3}
+    bus: 0
+    volume: 0.8
+    pitchMin: 0.97
+    pitchMax: 1.03
+    cooldown: 0.1
+    allowOverlap: 1
   music:
   - music: 0
     clip: {fileID: 8300000, guid: 30830308e3a71a844b4137a19966f8ba, type: 3}

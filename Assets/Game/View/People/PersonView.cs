@@ -140,6 +140,7 @@ namespace Game.View.People
         public void BindAudioPlayer(AudioPlayer audioPlayer)
         {
             _audioPlayer = audioPlayer;
+            personTooltip?.BindAudioPlayer(audioPlayer);
         }
 
         public void SetInputEnabled(bool enabled)
@@ -156,6 +157,7 @@ namespace Game.View.People
             _dragElapsed = 0f;
             _dragAngle = 0f;
             _dragAngularVelocity = 0f;
+            _audioPlayer?.Play(AudioCueId.PersonPickup);
         }
 
         public void EndDragFeedback()
@@ -228,10 +230,19 @@ namespace Game.View.People
                     (view, elapsed) => view.UpdateFeedback(elapsed), Ease.Linear);
             }
 
+            if (landing)
+            {
+                _audioPlayer?.Play(AudioCueId.PersonDrop);
+            }
+
             if (_feedbackState == PersonState.Happy)
             {
                 _vfxPlayer?.PlayAtWorld(VfxId.Happy, transform);
                 _audioPlayer?.Play(AudioCueId.PersonHappy);
+            }
+            else if (_feedbackState == PersonState.Angry)
+            {
+                _audioPlayer?.Play(AudioCueId.PersonAngry);
             }
         }
 

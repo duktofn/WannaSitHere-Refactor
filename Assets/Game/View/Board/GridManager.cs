@@ -9,6 +9,7 @@ using Game.Core.Booster;
 using Game.Core.Conditions;
 using Game.Core.Levels;
 using Game.Core.People;
+using Game.Events;
 using Game.View.People;
 using Game.App;
 using Game.View.Audio;
@@ -226,15 +227,21 @@ namespace Game.View.Board
                         Vector3 startScale = spawning ? Vector3.zero : visual.Scale;
                         visual.Target.localScale = startScale;
                         float delay = spawning && visual.Person != null
-                            ? personIndex++ * Mathf.Max(0f, _personSpawnInterval) : 0f;
+                            ? personIndex * Mathf.Max(0f, _personSpawnInterval) : 0f;
+                        int currentPersonIndex = spawning && visual.Person != null ? personIndex++ : -1;
                         if (duration <= 0f)
                             continue;
 
                         if (!sequence.isAlive)
                             sequence = Sequence.Create(useUnscaledTime: true);
-                        sequence.Insert(delay, Tween.Scale(visual.Target, startScale,
+                        if (currentPersonIndex >= 0 && _audioPlayer != null)
+                        {
+                            float spawnPitch = Mathf.Min(1.36f, 1f + currentPersonIndex * 0.045f);
+                            _ = sequence.InsertCallback(delay, () => _audioPlayer?.Play(AudioCueId.PersonSpawn, spawnPitch));
+                        }
+                        _ = sequence.Insert(delay, Tween.Scale(visual.Target, startScale,
                             visual.Scale * peak, growDuration, Ease.OutCubic));
-                        sequence.Insert(delay + growDuration, Tween.Scale(visual.Target,
+                        _ = sequence.Insert(delay + growDuration, Tween.Scale(visual.Target,
                             visual.Scale * peak, visual.Scale, duration - growDuration, Ease.InOutSine));
                     }
 

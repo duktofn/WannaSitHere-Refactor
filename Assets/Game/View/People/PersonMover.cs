@@ -3,6 +3,8 @@ using PrimeTween;
 using UnityEngine;
 using Game.Core.Board;
 using Game.Core.People;
+using Game.Events;
+using Game.View.Audio;
 using Game.View.Board;
 using Game.View.Input;
 
@@ -11,6 +13,7 @@ namespace Game.View.People
     public class PersonMover : MonoBehaviour
     {
         [SerializeField] private GridManager gridManager;
+        [SerializeField] private AudioPlayer audioPlayer;
         [SerializeField] private LayerMask cellLayer;
         [SerializeField] private float snapTime;
         [SerializeField] private Ease moveEase;
@@ -162,6 +165,7 @@ namespace Game.View.People
 
             if (displacedPersonView != null && context.SourceCell != null)
             {
+                ResolveAudioPlayer()?.Play(AudioCueId.PersonSwap);
                 displacedPersonView.MoveToSeat(
                     context.SourceCell.transform.position,
                     snapTime,
@@ -210,6 +214,13 @@ namespace Game.View.People
                 displacedView.MoveToSeat(targetCell.transform.position, snapTime, moveEase);
                 displacedView.GetComponent<PersonDragManager>()?.SetCurrentCell(targetCell);
             }
+        }
+
+        private AudioPlayer ResolveAudioPlayer()
+        {
+            if (audioPlayer == null)
+                audioPlayer = FindFirstObjectByType<AudioPlayer>();
+            return audioPlayer;
         }
     }
 }

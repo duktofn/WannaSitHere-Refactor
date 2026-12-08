@@ -44,20 +44,31 @@ namespace Game.View.Audio
             public CueEntry(AudioCueId cue)
             {
                 this.cue = cue;
-                bus = cue == AudioCueId.ButtonClick ||
-                      cue == AudioCueId.Transition ||
-                      cue == AudioCueId.Claim ||
-                      cue == AudioCueId.Spend
-                    ? AudioBus.UI
-                    : AudioBus.SFX;
+                bus = cue switch
+                {
+                    AudioCueId.ButtonClick or
+                    AudioCueId.Transition or
+                    AudioCueId.Claim or
+                    AudioCueId.Spend or
+                    AudioCueId.CoinBurst or
+                    AudioCueId.CoinComplete or
+                    AudioCueId.TooltipOpen or
+                    AudioCueId.PanelSlide or
+                    AudioCueId.PanelOpen or
+                    AudioCueId.PanelClose or
+                    AudioCueId.ActionDenied => AudioBus.UI,
+                    _ => AudioBus.SFX
+                };
                 cooldown = cue switch
                 {
                     AudioCueId.ButtonClick => 0.04f,
+                    AudioCueId.CoinTick => 0.025f,
+                    AudioCueId.PersonSpawn => 0.03f,
                     AudioCueId.Win => 0.4f,
                     AudioCueId.Lose => 0.4f,
                     _ => 0f
                 };
-                allowOverlap = cue == AudioCueId.ButtonClick;
+                allowOverlap = cue != AudioCueId.Win && cue != AudioCueId.Lose;
             }
 
             public CueEntry()

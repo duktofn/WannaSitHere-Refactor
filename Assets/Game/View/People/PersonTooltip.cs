@@ -1,6 +1,8 @@
 using System;
 using Cysharp.Threading.Tasks;
 using Game.Core.People;
+using Game.Events;
+using Game.View.Audio;
 using PrimeTween;
 using TMPro;
 using UnityEngine;
@@ -48,6 +50,7 @@ namespace Game.View.People
         private bool _hasBotAnchor;
         private float _midBaseScaleY = 1f;
         private PersonRuntimeData _boundPerson;
+        private AudioPlayer _audioPlayer;
         private Renderer[] _tooltipRenderers;
         private Camera _tooltipCamera;
         private readonly TextMeshPro[] _conditionRows = new TextMeshPro[MaxConditions];
@@ -206,6 +209,11 @@ namespace Game.View.People
             {
                 Hide();
             }
+        }
+
+        public void BindAudioPlayer(AudioPlayer audioPlayer)
+        {
+            _audioPlayer = audioPlayer;
         }
 
         public void BindData(PersonRuntimeData person)
@@ -436,6 +444,7 @@ namespace Game.View.People
             {
                 _isShowTooltips = true;
                 StartListeningForOutsideClick();
+                _audioPlayer?.Play(AudioCueId.TooltipOpen);
                 ShowTween().Forget();
             }
         }
