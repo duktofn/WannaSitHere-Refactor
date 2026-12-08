@@ -7,19 +7,27 @@ namespace Game.App.SaveAndLoad
     {
         GameData GetGameData();
         void SaveGameData(GameData data);
+        void DeleteGameData();
     }
 
     public class SaveLoadManager : IGameDataStore
     {
+        public static string SaveFilePath => Path.Combine(Application.persistentDataPath, "data.json");
+
         public void SaveGameData(GameData data)
         {
+            string path = SaveFilePath;
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
             string content = JsonUtility.ToJson(data, true);
-            File.WriteAllText(Path.Combine(Application.persistentDataPath, "data.json"), content);
+            File.WriteAllText(path, content);
         }
 
         public GameData GetGameData()
         {
-            string path = Path.Combine(Application.persistentDataPath, "data.json");
+            string path = SaveFilePath;
             if (!File.Exists(path))
             {
                 return new GameData
@@ -44,6 +52,13 @@ namespace Game.App.SaveAndLoad
                 data.currentMusicVolume = 100;
 
             return data;
+        }
+
+        public void DeleteGameData()
+        {
+            string path = SaveFilePath;
+            if (File.Exists(path))
+                File.Delete(path);
         }
     }
 }

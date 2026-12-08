@@ -18,6 +18,7 @@ namespace Game.App
         void SetGameplayInputEnabled(bool enabled);
         void ShowGameScreen(int levelNumber);
         void ShowHomeScreen(int levelNumber);
+        void ClearBoard();
         void EnterGameAudio();
         void EnterHomeAudio();
         void ApplyAudioSettings(int soundVolume, bool soundMuted, int musicVolume, bool musicMuted);

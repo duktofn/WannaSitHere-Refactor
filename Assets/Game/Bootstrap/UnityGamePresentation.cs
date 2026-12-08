@@ -116,6 +116,11 @@ namespace Game.Bootstrap
             _uiManager?.ShowHomeScreen(levelNumber);
         }
 
+        public void ClearBoard()
+        {
+            _gridManager?.ClearGrids();
+        }
+
         public void EnterGameAudio()
         {
             _audioPlayer?.PlayMusic(MusicId.InGame);

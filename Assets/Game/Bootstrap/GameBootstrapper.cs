@@ -158,6 +158,7 @@ namespace Game.Bootstrap
                 _gameManager.LoseAccepted += RaiseLoseResult;
                 _gameManager.ContinueAdRequested += RaiseContinueAdRequest;
                 _gameManager.LevelNumberChanged += RaiseLevelNumberChanged;
+                _gameManager.SaveReset += HandleSaveReset;
             }
         }
 
@@ -171,6 +172,7 @@ namespace Game.Bootstrap
             _gameManager.LoseAccepted -= RaiseLoseResult;
             _gameManager.ContinueAdRequested -= RaiseContinueAdRequest;
             _gameManager.LevelNumberChanged -= RaiseLevelNumberChanged;
+            _gameManager.SaveReset -= HandleSaveReset;
             _gameManager.CancelPendingOperations();
         }
 
@@ -194,8 +196,7 @@ namespace Game.Bootstrap
 
         private void OnApplicationQuit()
         {
-            _gameManager?.CancelPendingOperations();
-            _gameManager?.SaveGame();
+            _gameManager?.SaveGameOnQuit();
         }
 
         private GameManagerConfig CreateConfig()
@@ -264,6 +265,11 @@ namespace Game.Bootstrap
                     _gameManager.SetSoundSettings,
                     _gameManager.SetMusicSettings);
             }
+        }
+
+        private void HandleSaveReset()
+        {
+            BindAudioSettingsViews();
         }
 
         private void RaiseWinResult() => _onWinEvent?.Raise();

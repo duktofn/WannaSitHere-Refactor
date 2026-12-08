@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using Game.App;
 using Game.App.SaveAndLoad;
+using Game.App.Tutorial;
 using Game.Core.Booster;
 using Game.Core.Board;
 using Game.Core.Economy;
@@ -203,6 +204,112 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(presentation.IsGameplayInputEnabled);
         }
 
+        [Test]
+        public async Task JumpToLevel_FromWonOrLostOrPlaying_CancelsPendingWorkAndLoadsTargetLevel()
+        {
+            FakePresentation presentation = new FakePresentation { BlockWinFeedback = true };
+            FakeGameDataStore store = new FakeGameDataStore();
+            GameManager manager = CreateManager(new FakeLevelLoader(null), presentation, store);
+            await manager.PlayLevelAsync(4);
+            manager.ForceWin();
+
+            await manager.JumpToLevelAsync(2);
+            presentation.ReleaseWinFeedback();
+            await Task.Yield();
+
+            Assert.AreEqual(2, manager.CurrentLevel);
+            Assert.AreEqual(2, manager.ActiveLevelNumber);
+            Assert.AreEqual("Playing", manager.SessionStateName);
+            Assert.IsTrue(presentation.IsGameplayInputEnabled);
+        }
+
+        [Test]
+        public async Task JumpToLevel_CancelsInFlightPlayAndClampsToTotalLevels()
+        {
+            FakeLevelLoader loader = new FakeLevelLoader(null);
+            FakePresentation presentation = new FakePresentation { BlockFirstClose = true };
+            GameManager manager = CreateManager(loader, presentation, new FakeGameDataStore());
+
+            Task firstPlay = manager.PlayLevelAsync(1);
+            Task jump = manager.JumpToLevelAsync(99);
+            presentation.ReleaseClose();
+            await Task.WhenAll(firstPlay, jump);
+
+            Assert.AreEqual(5, loader.LastRequestedLevel);
+            Assert.AreEqual(5, manager.CurrentLevel);
+            Assert.AreEqual(5, manager.ActiveLevelNumber);
+            Assert.AreEqual("Playing", manager.SessionStateName);
+        }
+
+        [Test]
+        public async Task ResetSaveData_DeletesSaveResetsStateAndPreventsQuitOverwrite()
+        {
+            FakePresentation presentation = new FakePresentation();
+            FakeGameDataStore store = new FakeGameDataStore();
+            GameManager manager = CreateManager(new FakeLevelLoader(null), presentation, store);
+
+            await manager.PlayLevelAsync(4);
+            manager.GrantReward(new Reward { type = ItemType.Gold, amount = 250 });
+            manager.SetSoundSettings(25, true);
+            manager.SetMusicSettings(40, true);
+            manager.ForceWin();
+
+            int resetEvents = 0;
+            int latestLevel = 0;
+            manager.SaveReset += () => resetEvents++;
+            manager.LevelNumberChanged += level => latestLevel = level;
+
+            await manager.ResetSaveDataAsync(new DateTime(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc));
+            manager.SaveGameOnQuit();
+
+            Assert.AreEqual(1, resetEvents);
+            Assert.AreEqual(1, store.DeleteCount);
+            Assert.IsFalse(store.HasSavedFile);
+            Assert.AreEqual(1, manager.CurrentLevel);
+            Assert.AreEqual(1, latestLevel);
+            Assert.AreEqual(0, manager.ActiveLevelNumber);
+            Assert.IsNull(manager.ActiveLevelManager);
+            Assert.AreEqual("Home", manager.SessionStateName);
+            Assert.AreEqual(0, manager.Inventory.Gold);
+            Assert.AreEqual(100, manager.SoundVolume);
+            Assert.IsFalse(manager.IsSoundMuted);
+            Assert.AreEqual(100, manager.MusicVolume);
+            Assert.IsFalse(manager.IsMusicMuted);
+            Assert.AreEqual(1, presentation.ClearBoardCount);
+            Assert.AreEqual(1, presentation.LastHomeLevel);
+
+            manager.SetLevel(3);
+            manager.SaveGameOnQuit();
+
+            Assert.IsTrue(store.HasSavedFile);
+            Assert.AreEqual(3, store.GetGameData().currentLevel);
+        }
+
+        [Test]
+        public async Task ResetSaveData_RestoresFirstTimePlayingTutorialTrigger()
+        {
+            FakeGameDataStore store = new FakeGameDataStore(new GameData
+            {
+                IsFirstTimePlaying = false,
+                IsTutorialCompleted = true,
+                currentLevel = 5,
+                currentSoundVolume = 100,
+                currentMusicVolume = 100
+            });
+            GameManager manager = CreateManager(new FakeLevelLoader(null), new FakePresentation(), store);
+            List<TutorialTrigger> triggers = new List<TutorialTrigger>();
+            manager.TutorialTriggerFired += t => triggers.Add(t);
+
+            await manager.PlayLevelAsync(1);
+            CollectionAssert.DoesNotContain(triggers, TutorialTrigger.FirstTimePlaying);
+
+            triggers.Clear();
+            await manager.ResetSaveDataAsync(new DateTime(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc));
+            await manager.PlayLevelAsync(1);
+
+            CollectionAssert.Contains(triggers, TutorialTrigger.FirstTimePlaying);
+        }
+
         private static GameManager CreateManager(
             FakeLevelLoader loader,
             FakePresentation presentation,
@@ -213,10 +320,46 @@ namespace Game.Tests.EditMode
 
         private sealed class FakeGameDataStore : IGameDataStore
         {
-            private GameData _data = new GameData { currentLevel = 1, currentSoundVolume = 100, currentMusicVolume = 100 };
+            private GameData _data;
+            public int DeleteCount { get; private set; }
+            public bool HasSavedFile { get; private set; }
+
+            public FakeGameDataStore()
+                : this(CreateFreshData())
+            {
+            }
+
+            public FakeGameDataStore(GameData initialData)
+            {
+                _data = initialData;
+            }
 
             public GameData GetGameData() => _data;
-            public void SaveGameData(GameData data) => _data = data;
+
+            public void SaveGameData(GameData data)
+            {
+                _data = data;
+                HasSavedFile = true;
+            }
+
+            public void DeleteGameData()
+            {
+                DeleteCount++;
+                HasSavedFile = false;
+                _data = CreateFreshData();
+            }
+
+            private static GameData CreateFreshData()
+            {
+                return new GameData
+                {
+                    IsFirstTimePlaying = true,
+                    IsTutorialCompleted = false,
+                    currentLevel = 1,
+                    currentSoundVolume = 100,
+                    currentMusicVolume = 100
+                };
+            }
         }
 
         private sealed class FakeLevelLoader : ILevelLoader
@@ -277,6 +420,8 @@ namespace Game.Tests.EditMode
             public bool BlockSpawn;
             public bool BlockWinFeedback;
             public int CloseCount;
+            public int ClearBoardCount;
+            public int LastHomeLevel;
             public bool IsGameplayInputEnabled { get; private set; } = true;
 
             public FakePresentation(List<string> trace = null)
@@ -319,7 +464,8 @@ namespace Game.Tests.EditMode
             public void ReleaseSpawn() => _spawnRelease.TrySetResult(true);
             public void ReleaseWinFeedback() => _winRelease.TrySetResult(true);
             public void ShowGameScreen(int levelNumber) => _trace?.Add("show-game");
-            public void ShowHomeScreen(int levelNumber) { }
+            public void ShowHomeScreen(int levelNumber) => LastHomeLevel = levelNumber;
+            public void ClearBoard() => ClearBoardCount++;
             public void EnterGameAudio() => _trace?.Add("game-audio");
             public void EnterHomeAudio() { }
             public void ApplyAudioSettings(int soundVolume, bool soundMuted, int musicVolume, bool musicMuted) { }

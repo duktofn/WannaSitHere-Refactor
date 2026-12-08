@@ -36,6 +36,8 @@ namespace Game.App
         private bool _sessionOutcomeAccepted;
         private bool _hasHandledApplicationReady;
         private bool _firstTimeTutorialInProgress;
+        private bool _suppressQuitSave;
+        private int _navigationSequence;
         private DateTime _lastDailyCheckDateUtc = DateTime.MinValue;
 
         public Inventory Inventory => _inventory;
@@ -44,6 +46,7 @@ namespace Game.App
         public int ActiveLevelNumber { get; private set; }
         public int TotalLevels => _levelLoader?.TotalLevels ?? 0;
         public LevelManager ActiveLevelManager => _activeLevelManager;
+        public string SessionStateName => _sessionState.ToString();
         public int SoundVolume => _gameData.currentSoundVolume;
         public bool IsSoundMuted => _gameData.isSoundMuted;
         public int MusicVolume => _gameData.currentMusicVolume;
@@ -55,6 +58,7 @@ namespace Game.App
         public event Action WinAccepted;
         public event Action LoseAccepted;
         public event Action ContinueAdRequested;
+        public event Action SaveReset;
 
         public GameManager(int[] goldShopLimits, SaveLoadManager saveLoad = null)
             : this(new GameManagerConfig { GoldShopLimits = goldShopLimits }, null, null, null, saveLoad)
@@ -73,7 +77,7 @@ namespace Game.App
             _presentation = presentation;
             _tutorialService = tutorialService ?? new TutorialService(Array.Empty<MechanicTutorial>());
             _saveLoad = saveLoad ?? new SaveLoadManager();
-            _gameData = _saveLoad.GetGameData();
+            _gameData = NormalizeGameData(_saveLoad.GetGameData());
 
             _inventory = new Inventory(
                 _gameData.currentGold,
@@ -81,11 +85,6 @@ namespace Game.App
                 _gameData.currentRemove,
                 _gameData.currentMoreMoves,
                 _gameData.currentUndo);
-
-            if (_gameData.goldShopPurchaseCountToday == null || _gameData.goldShopPurchaseCountToday.Length != 3)
-                _gameData.goldShopPurchaseCountToday = new int[3];
-            if (_gameData.completedTutorialIds == null)
-                _gameData.completedTutorialIds = new List<string>();
 
             _economyManager = new EconomyManager(
                 _inventory,
@@ -236,20 +235,100 @@ namespace Game.App
         public void RequestNextLevel() => ObserveCommand(NextLevelAsync());
         public void RequestRestartLevel() => ObserveCommand(RestartLevelAsync());
         public void RequestBackToHome() => ObserveCommand(BackToHomeAsync());
+        public void RequestJumpToLevel(int levelNumber) => ObserveCommand(JumpToLevelAsync(levelNumber));
+        public void RequestResetSaveData() => ObserveCommand(ResetSaveDataAsync(DateTime.UtcNow));
+
+        public async Task JumpToLevelAsync(int levelNumber, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (_levelLoader == null)
+            {
+                _presentation?.ReportLoadFailure("No level loader is configured.");
+                return;
+            }
+
+            int targetLevel = ClampLevelToCatalog(levelNumber);
+            int requestId = Interlocked.Increment(ref _navigationSequence);
+            CancelInFlightSessionTasks();
+
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                if (requestId != _navigationSequence)
+                    return;
+
+                await LoadLevelCoreAsync(targetLevel, true, cancellationToken);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        public Task ResetSaveDataAsync(CancellationToken cancellationToken = default(CancellationToken))
+        {
+            return ResetSaveDataAsync(DateTime.UtcNow, cancellationToken);
+        }
+
+        public async Task ResetSaveDataAsync(DateTime nowUtc, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            int requestId = Interlocked.Increment(ref _navigationSequence);
+            CancelInFlightSessionTasks();
+
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                if (requestId != _navigationSequence)
+                    return;
+
+                CancelActiveTutorial();
+                _presentation?.SetGameplayInputEnabled(false);
+                _saveLoad.DeleteGameData();
+
+                _gameData = NormalizeGameData(_saveLoad.GetGameData());
+                _gameData.lastLoginDateUtc = nowUtc.ToString("o");
+                _lastDailyCheckDateUtc = nowUtc.Date;
+                _hasHandledApplicationReady = false;
+                _firstTimeTutorialInProgress = false;
+                _suppressQuitSave = true;
+
+                DetachLevelManager(_activeLevelManager);
+                _activeLevelManager = null;
+                ActiveLevelNumber = 0;
+                _sessionOutcomeAccepted = false;
+                _sessionState = SessionState.Home;
+
+                _presentation?.ClearBoard();
+                _presentation?.ShowHomeScreen(CurrentLevel);
+                _presentation?.EnterHomeAudio();
+
+                ApplyResetInventoryAndEconomy(_gameData);
+                _tutorialService.RestoreCompleted(ReadCompletedTutorials());
+
+                ApplyAudioSettings();
+                RefreshLoginRewardsPresentation();
+                LevelNumberChanged?.Invoke(CurrentLevel);
+                SaveReset?.Invoke();
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
 
         public async Task BackToHomeAsync(CancellationToken cancellationToken = default(CancellationToken))
         {
-            _winFeedbackCancellation?.Cancel();
-            _paidContinueCancellation?.Cancel();
-            CancelContinueAd();
-            _currentOperation?.Cancel();
+            int requestId = Interlocked.Increment(ref _navigationSequence);
+            CancelInFlightSessionTasks();
             await _operationGate.WaitAsync(cancellationToken);
             SessionState previousState = _sessionState;
             bool transitionStarted = false;
             bool homeApplied = false;
             try
             {
-                _tutorialService.Cancel();
+                if (requestId != _navigationSequence)
+                    return;
+
+                CancelActiveTutorial();
                 _sessionState = SessionState.Transitioning;
                 _presentation?.SetGameplayInputEnabled(false);
                 transitionStarted = true;
@@ -417,15 +496,21 @@ namespace Game.App
         public bool TryUseMoreMoves()
         {
             if (!CanUseBooster(ItemType.MoreMoves))
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             MoreMoveBooster booster = new MoreMoveBooster(_activeLevelManager.CurrentLevel, _config.MoreMovesAmount);
             if (!booster.TryUse())
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             _inventory.TrySpendItem(ItemType.MoreMoves);
             SaveGame();
-            _presentation?.PlayAudioCue(AudioCueId.BoosterUsed);
+            _presentation?.PlayAudioCue(AudioCueId.BoosterMoreMoves);
             _tutorialService.TryStart(TutorialTrigger.MoreMovesBoosterUsed);
             return true;
         }
@@ -433,15 +518,21 @@ namespace Game.App
         public bool TryUseUndo()
         {
             if (!CanUseBooster(ItemType.Undo))
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             UndoBooster booster = new UndoBooster(_activeLevelManager.MoveHistory, _activeLevelManager.CurrentLevel);
             if (!booster.TryUse() || !booster.LastUndoneRecord.HasValue)
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             _inventory.TrySpendItem(ItemType.Undo);
             SaveGame();
-            _presentation?.PlayAudioCue(AudioCueId.BoosterUsed);
+            _presentation?.PlayAudioCue(AudioCueId.BoosterUndo);
             _presentation?.RevertMove(booster.LastUndoneRecord.Value);
             _activeLevelManager.CheckAllPersonConditions();
             _tutorialService.TryStart(TutorialTrigger.UndoBoosterUsed);
@@ -451,13 +542,19 @@ namespace Game.App
         public bool TryUseRemove()
         {
             if (!CanUseBooster(ItemType.Remove) || _config.CanSitAnywhereCondition == null)
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             RemoveBooster booster = new RemoveBooster(
                 _activeLevelManager.CurrentLevel,
                 _config.CanSitAnywhereCondition);
             if (!booster.TryUse())
+            {
+                _presentation?.PlayAudioCue(AudioCueId.ActionDenied);
                 return false;
+            }
 
             _inventory.TrySpendItem(ItemType.Remove);
             SaveGame();
@@ -557,22 +654,71 @@ namespace Game.App
             if (_gameData.completedTutorialIds == null)
                 _gameData.completedTutorialIds = new List<string>();
 
+            _suppressQuitSave = false;
             _saveLoad.SaveGameData(_gameData);
         }
 
+        public void SaveGameOnQuit()
+        {
+            CancelPendingOperations();
+            if (_suppressQuitSave)
+                return;
+
+            SaveGame();
+        }
+
         public void CancelPendingOperations()
+        {
+            CancelInFlightSessionTasks();
+            CancelActiveTutorial();
+        }
+
+        private void CancelInFlightSessionTasks()
         {
             _winFeedbackCancellation?.Cancel();
             _paidContinueCancellation?.Cancel();
             CancelContinueAd();
             _currentOperation?.Cancel();
-            CancelActiveTutorial();
         }
 
         private void CancelActiveTutorial()
         {
             _tutorialService.Cancel();
             _firstTimeTutorialInProgress = false;
+        }
+
+        private int ClampLevelToCatalog(int levelNumber)
+        {
+            int clamped = Math.Max(1, levelNumber);
+            int totalLevels = TotalLevels;
+            return totalLevels > 0 ? Math.Min(clamped, totalLevels) : clamped;
+        }
+
+        private static GameData NormalizeGameData(GameData data)
+        {
+            if (data.goldShopPurchaseCountToday == null || data.goldShopPurchaseCountToday.Length != 3)
+                data.goldShopPurchaseCountToday = new int[3];
+            if (data.completedTutorialIds == null)
+                data.completedTutorialIds = new List<string>();
+            if (data.currentLevel < 1)
+                data.currentLevel = 1;
+            return data;
+        }
+
+        private void ApplyResetInventoryAndEconomy(GameData data)
+        {
+            _inventory.SetAmount(ItemType.Gold, data.currentGold);
+            _inventory.SetAmount(ItemType.Gem, data.currentGem);
+            _inventory.SetAmount(ItemType.Remove, data.currentRemove);
+            _inventory.SetAmount(ItemType.MoreMoves, data.currentMoreMoves);
+            _inventory.SetAmount(ItemType.Undo, data.currentUndo);
+
+            _economyManager.SetLoginDay(data.currentLoginDay);
+            _economyManager.SetDailyRewardClaimed(data.isDailyRewardClaimed);
+            _economyManager.SetWeeklyRewardClaimed(data.isWeeklyRewardClaimed);
+            _economyManager.ResetShopPurchases();
+            for (int i = 0; i < data.goldShopPurchaseCountToday.Length; i++)
+                _economyManager.SetShopPurchaseCount(i, data.goldShopPurchaseCountToday[i]);
         }
 
         private async Task LoadLevelAsync(int levelNumber, bool updateProgression, CancellationToken cancellationToken)
@@ -586,6 +732,18 @@ namespace Game.App
             if (!await _operationGate.WaitAsync(0, cancellationToken))
                 return;
 
+            try
+            {
+                await LoadLevelCoreAsync(levelNumber, updateProgression, cancellationToken);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private async Task LoadLevelCoreAsync(int levelNumber, bool updateProgression, CancellationToken cancellationToken)
+        {
             using (CancellationTokenSource operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
                 _paidContinueCancellation?.Cancel();
@@ -683,7 +841,6 @@ namespace Game.App
                         _presentation?.SetGameplayInputEnabled(_sessionState == SessionState.Playing);
 
                     _currentOperation = null;
-                    _operationGate.Release();
                 }
             }
         }
