@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using Game.Events;
+using Game.View.Audio;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,10 +33,17 @@ namespace Game.View.Effect
         [SerializeField] private float flyDuration;
         [SerializeField] private float staggerInterval;
         [SerializeField] private Ease flyEase;
+        [SerializeField] private bool randomizeFlyOrder = true;
+        [SerializeField, Min(0.1f)] private float speedMultiplier = 1.65f;
 
         [Header("Impact Settings")]
         [SerializeField] private float targetPunchScale;
         [SerializeField] private float targetPunchDuration;
+
+        [Header("Audio")]
+        [SerializeField] private AudioPlayer audioPlayer;
+        [SerializeField, Min(0f)] private float coinPitchStep = 0.03f;
+        [SerializeField, Min(1f)] private float maxCoinPitch = 1.45f;
 
         private readonly Queue<RectTransform> _pool = new();
         private bool _isInitialized;
@@ -254,7 +263,18 @@ namespace Game.View.Effect
             Vector2 startLocalPos = GetLocalPosition(startPos, isScreenPos, sourceTransform);
             Vector2 targetLocalPos = GetLocalPosition(targetTransform.position, false, targetTransform);
 
+            float speed = Mathf.Max(0.1f, speedMultiplier);
+            float effectiveBurstDuration = burstDuration / speed;
+            float effectiveStartFlyDelay = startFlyDelay / speed;
+            float effectiveFlyDuration = flyDuration / speed;
+            float effectiveStaggerInterval = staggerInterval / speed;
+
             List<RectTransform> activeCoins = new List<RectTransform>(coinCount);
+
+            if (coinCount > 0)
+            {
+                ResolveAudioPlayer()?.Play(AudioCueId.CoinBurst);
+            }
 
             // Phase 1: Spawn and burst outward in 360-degree distribution
             for (int i = 0; i < coinCount; i++)
@@ -272,38 +292,66 @@ namespace Game.View.Effect
                 Vector2 burstLocalTarget = startLocalPos + dir * distance;
 
                 // Pop-in scale and burst position
-                _ = Tween.Scale(coin, Vector3.one, burstDuration * 0.5f, Ease.OutQuad);
-                _ = Tween.UIAnchoredPosition(coin, burstLocalTarget, burstDuration, burstEase);
+                _ = Tween.Scale(coin, Vector3.one, effectiveBurstDuration * 0.5f, Ease.OutQuad);
+                _ = Tween.UIAnchoredPosition(coin, burstLocalTarget, effectiveBurstDuration, burstEase);
             }
 
             // Wait for burst phase to finish + slight hang
-            await UniTask.Delay((int)((burstDuration + startFlyDelay) * 1000));
+            await UniTask.Delay((int)((effectiveBurstDuration + effectiveStartFlyDelay) * 1000));
+
+            if (randomizeFlyOrder && activeCoins.Count > 1)
+            {
+                Shuffle(activeCoins);
+            }
 
             // Phase 2: Fly to target with staggered intervals
             List<UniTask> flyTasks = new List<UniTask>(activeCoins.Count);
+            int arrivedCount = 0;
 
             for (int i = 0; i < activeCoins.Count; i++)
             {
                 RectTransform coin = activeCoins[i];
                 if (coin == null || !coin.gameObject.activeSelf) continue;
 
-                flyTasks.Add(FlyCoinToTarget(coin, targetLocalPos, targetTransform));
+                float coinFlyDuration = randomizeFlyOrder
+                    ? effectiveFlyDuration * UnityEngine.Random.Range(0.9f, 1.1f)
+                    : effectiveFlyDuration;
+                flyTasks.Add(FlyCoinToTarget(coin, targetLocalPos, targetTransform, coinFlyDuration, () => arrivedCount++));
 
-                if (staggerInterval > 0f)
+                if (effectiveStaggerInterval > 0f)
                 {
-                    await UniTask.Delay((int)(staggerInterval * 1000));
+                    await UniTask.Delay((int)(effectiveStaggerInterval * 1000));
                 }
             }
 
             await UniTask.WhenAll(flyTasks);
 
+            if (activeCoins.Count > 0)
+            {
+                ResolveAudioPlayer()?.Play(AudioCueId.CoinComplete);
+            }
+
             OnAllCoinsArrived?.Invoke();
         }
 
-        private async UniTask FlyCoinToTarget(RectTransform coin, Vector2 targetLocalPos, RectTransform targetTransform)
+        private static void Shuffle<T>(List<T> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+
+        private async UniTask FlyCoinToTarget(
+            RectTransform coin,
+            Vector2 targetLocalPos,
+            RectTransform targetTransform,
+            float duration,
+            Func<int> nextArrivalIndex)
         {
             // Fly to target local position using UIAnchoredPosition
-            await Tween.UIAnchoredPosition(coin, targetLocalPos, flyDuration, flyEase);
+            await Tween.UIAnchoredPosition(coin, targetLocalPos, duration, flyEase);
 
             // Arrival: Impact effect on target icon and release to pool
             if (targetTransform != null && targetTransform.gameObject.activeInHierarchy)
@@ -311,8 +359,19 @@ namespace Game.View.Effect
                 _ = Tween.PunchScale(targetTransform, Vector3.one * targetPunchScale, targetPunchDuration);
             }
 
+            int arrivalIndex = nextArrivalIndex != null ? nextArrivalIndex() : 0;
+            float pitch = Mathf.Min(maxCoinPitch, 1f + arrivalIndex * coinPitchStep);
+            ResolveAudioPlayer()?.Play(AudioCueId.CoinTick, pitch);
+
             OnCoinArrived?.Invoke();
             ReleaseCoin(coin);
+        }
+
+        private AudioPlayer ResolveAudioPlayer()
+        {
+            if (audioPlayer == null)
+                audioPlayer = FindFirstObjectByType<AudioPlayer>();
+            return audioPlayer;
         }
 
         private RectTransform GetCoin()

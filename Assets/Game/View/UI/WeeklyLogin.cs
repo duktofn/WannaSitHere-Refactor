@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Serialization;
 using TMPro;
+using PrimeTween;
 using Game.Core.Economy;
 using Game.View.Effect;
 
@@ -31,12 +32,29 @@ namespace Game.View.UI
         [SerializeField] private CurrencyFlyAnimation claimGoldCurrencyFly;
         [SerializeField] private CurrencyFlyAnimation claimGemCurrencyFly;
 
+        [Header("Notification Badge (Optional)")]
+        [SerializeField] private GameObject rewardNotificationBadge;
+        [SerializeField] private bool animateNotificationBadge = true;
+        [SerializeField] private float badgePulseScale = 1.15f;
+        [SerializeField, Min(0.1f)] private float badgePulseDuration = 0.7f;
+
         private Reward _dailyReward;
         private bool _hasDailyReward;
         private bool _isDailyRewardClaimed;
         private List<Reward> _rewardDataList;
         private int _currentLoginDay;
         private bool _isWeeklyRewardClaimed;
+        private Tween _badgePulseTween;
+
+        private void OnEnable()
+        {
+            UpdateNotificationBadge();
+        }
+
+        private void OnDisable()
+        {
+            StopBadgePulse();
+        }
 
         public void SetDailyReward(Reward dailyReward, bool isDailyRewardClaimed = false)
         {
@@ -171,6 +189,48 @@ namespace Game.View.UI
                 {
                     swap.SetState(canClaimWeekly);
                 }
+            }
+
+            UpdateNotificationBadge();
+        }
+
+        private void UpdateNotificationBadge()
+        {
+            if (rewardNotificationBadge == null)
+                return;
+
+            bool hasClaimableDaily = _hasDailyReward && !_isDailyRewardClaimed;
+            bool hasClaimableWeekly = _rewardDataList != null && _rewardDataList.Count > 0 && !_isWeeklyRewardClaimed;
+            bool showBadge = hasClaimableDaily || hasClaimableWeekly;
+
+            rewardNotificationBadge.SetActive(showBadge);
+
+            if (!showBadge || !animateNotificationBadge || !isActiveAndEnabled)
+            {
+                StopBadgePulse();
+                return;
+            }
+
+            if (!_badgePulseTween.isAlive)
+            {
+                Transform badgeTransform = rewardNotificationBadge.transform;
+                badgeTransform.localScale = Vector3.one;
+                _badgePulseTween = Tween.Scale(
+                    badgeTransform,
+                    endValue: Vector3.one * badgePulseScale,
+                    duration: badgePulseDuration,
+                    ease: Ease.InOutSine,
+                    cycles: -1,
+                    cycleMode: CycleMode.Yoyo);
+            }
+        }
+
+        private void StopBadgePulse()
+        {
+            _badgePulseTween.Stop();
+            if (rewardNotificationBadge != null)
+            {
+                rewardNotificationBadge.transform.localScale = Vector3.one;
             }
         }
     }

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Game.Events;
 using Game.Core.Economy;
+using Game.View.Audio;
 using Game.View.VFX;
 using Game.View.Effect;
 using TMPro;
@@ -35,6 +36,9 @@ namespace Game.View.UI
         [Header("Visual Effects")]
         [SerializeField] private VfxPlayer _vfxPlayer;
 
+        [Header("Audio")]
+        [SerializeField] private AudioPlayer _audioPlayer;
+
         [Header("Game Events")]
         [SerializeField] private VoidEventChannelSO OnWinEvent;
         [SerializeField] private VoidEventChannelSO OnLoseEvent;
@@ -48,6 +52,7 @@ namespace Game.View.UI
         [SerializeField] private RectTransform winVFXAnchor;
 
         private readonly EventListener _listener = new();
+        private MainMenuLevelTrack _mainMenuLevelTrack;
         private int _currentLevel = 1;
 
         public Transform InGameCanvasTransform => InGameUICanvas != null ? InGameUICanvas.transform : null;
@@ -92,6 +97,8 @@ namespace Game.View.UI
             _currentLevel = level;
             if (levelText != null)
                 levelText.text = $"Level {level}";
+
+            ResolveMainMenuLevelTrack()?.UpdateTrack(level);
         }
 
         public async Task CloseTransitionAsync(CancellationToken cancellationToken)
@@ -110,25 +117,25 @@ namespace Game.View.UI
 
         public void ShowHomeScreen(int levelNumber)
         {
+            ForceHideAllSettings();
             MainMenuCanvas?.SetActive(true);
             InGameUICanvas?.SetActive(false);
             CurrencyCanvas?.SetActive(true);
 
             HideWin();
             HideLose();
-            HideSetting();
             UpdateLevelText(levelNumber);
         }
 
         public void ShowGameScreen(int levelNumber)
         {
+            ForceHideAllSettings();
             MainMenuCanvas?.SetActive(false);
             InGameUICanvas?.SetActive(true);
             CurrencyCanvas?.SetActive(false);
 
             HideWin();
             HideLose();
-            HideSetting();
             UpdateLevelText(levelNumber);
         }
 
@@ -145,13 +152,21 @@ namespace Game.View.UI
         public void ShowSetting()
         {
             if (MainMenuCanvas != null && MainMenuCanvas.activeInHierarchy) {
-                mainSettingPanel?.SetActive(true);
+                if (mainSettingPanel != null && !mainSettingPanel.activeSelf)
+                {
+                    mainSettingPanel.SetActive(true);
+                    ResolveAudioPlayer()?.Play(AudioCueId.PanelOpen);
+                }
                 return;
             }
 
             if (InGameUICanvas != null && InGameUICanvas.activeInHierarchy)
             {
-                gameSettingPanel?.SetActive(true);
+                if (gameSettingPanel != null && !gameSettingPanel.activeSelf)
+                {
+                    gameSettingPanel.SetActive(true);
+                    ResolveAudioPlayer()?.Play(AudioCueId.PanelOpen);
+                }
             }
         }
 
@@ -159,12 +174,14 @@ namespace Game.View.UI
         {
             if (mainSettingPanel != null && mainSettingPanel.activeInHierarchy) {
                 mainSettingPanel.SetActive(false);
+                ResolveAudioPlayer()?.Play(AudioCueId.PanelClose);
                 return;
             }
 
             if (gameSettingPanel != null && gameSettingPanel.activeInHierarchy)
             {
                 gameSettingPanel.SetActive(false);
+                ResolveAudioPlayer()?.Play(AudioCueId.PanelClose);
             }
         }
 
@@ -196,6 +213,26 @@ namespace Game.View.UI
         private void HideLose()
         {
             levelLosePanel?.SetActive(false);
+        }
+
+        private void ForceHideAllSettings()
+        {
+            if (mainSettingPanel != null) mainSettingPanel.SetActive(false);
+            if (gameSettingPanel != null) gameSettingPanel.SetActive(false);
+        }
+
+        private MainMenuLevelTrack ResolveMainMenuLevelTrack()
+        {
+            if (_mainMenuLevelTrack == null && MainMenuCanvas != null)
+                _mainMenuLevelTrack = MainMenuCanvas.GetComponentInChildren<MainMenuLevelTrack>(true);
+            return _mainMenuLevelTrack;
+        }
+
+        private AudioPlayer ResolveAudioPlayer()
+        {
+            if (_audioPlayer == null)
+                _audioPlayer = FindFirstObjectByType<AudioPlayer>();
+            return _audioPlayer;
         }
     }
 }

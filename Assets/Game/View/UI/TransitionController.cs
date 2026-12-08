@@ -9,6 +9,24 @@ using Game.View.Audio;
 
 namespace Game.View.UI
 {
+    public enum TransitionStyle
+    {
+        IrisCircle = 0,
+        DiamondWipe = 1,
+        DiagonalSweep = 2,
+        HorizontalCurtain = 3,
+        VerticalBlinds = 4,
+        StarWipe = 5,
+        RadialClock = 6
+    }
+
+    public enum TransitionSelectionMode
+    {
+        RandomNoRepeat = 0,
+        Cycle = 1,
+        Fixed = 2
+    }
+
     public class TransitionController : MonoBehaviour
     {
         [Header("UI References")]
@@ -46,6 +64,42 @@ namespace Game.View.UI
 
         public float DelayBetweenTransitions => delayBetweenTransitions;
 
+        [Header("Transition Variety")]
+        [Tooltip("Cách chọn hiệu ứng chuyển cảnh: RandomNoRepeat (ngẫu nhiên không lặp liền kề), Cycle (luân phiên), Fixed (cố định 1 kiểu).")]
+        [SerializeField] private TransitionSelectionMode selectionMode = TransitionSelectionMode.RandomNoRepeat;
+        [Tooltip("Kiểu chuyển cảnh cố định khi Selection Mode = Fixed.")]
+        [SerializeField] private TransitionStyle fixedStyle = TransitionStyle.IrisCircle;
+        [Tooltip("Danh sách kiểu chuyển cảnh cho RandomNoRepeat / Cycle. Để trống sẽ dùng toàn bộ các kiểu có sẵn.")]
+        [SerializeField] private TransitionStyle[] stylePool = new[]
+        {
+            TransitionStyle.IrisCircle,
+            TransitionStyle.DiamondWipe,
+            TransitionStyle.DiagonalSweep,
+            TransitionStyle.HorizontalCurtain,
+            TransitionStyle.VerticalBlinds,
+            TransitionStyle.StarWipe,
+            TransitionStyle.RadialClock
+        };
+        [Tooltip("Số nan màn dọc cho kiểu VerticalBlinds.")]
+        [Range(2, 16)]
+        [SerializeField] private int verticalBlindCount = 6;
+
+        public TransitionStyle CurrentStyle => _activeStyle;
+        public bool IsTransitioning => _isTransitioning;
+        public bool IsCovered => _isCovered;
+        public bool WillPlayOpenOnStart => playOpenOnStart && !_hasStartedOpenOnStart;
+        public event Action OnOpenCompleted;
+        public TransitionSelectionMode SelectionMode
+        {
+            get => selectionMode;
+            set => selectionMode = value;
+        }
+        public TransitionStyle FixedStyle
+        {
+            get => fixedStyle;
+            set => fixedStyle = value;
+        }
+
         [Header("Debug / Testing")]
         [Tooltip("Kéo đối tượng muốn làm tâm vào đây để test. Để trống sẽ tự động lấy chính giữa màn hình.")]
         [SerializeField] private Transform testTarget;
@@ -55,9 +109,33 @@ namespace Game.View.UI
         private RectTransform _canvasRectTransform;
         private Tween _currentTween;
 
+        private TransitionStyle _activeStyle = TransitionStyle.IrisCircle;
+        private TransitionStyle _lastPickedStyle;
+        private bool _hasPickedStyle;
+        private bool _hasActiveCloseStyle;
+        private int _cycleIndex = -1;
+        private bool _isTransitioning;
+        private bool _isCovered;
+        private bool _hasStartedOpenOnStart;
+
+        private static readonly TransitionStyle[] AllStyles =
+        {
+            TransitionStyle.IrisCircle,
+            TransitionStyle.DiamondWipe,
+            TransitionStyle.DiagonalSweep,
+            TransitionStyle.HorizontalCurtain,
+            TransitionStyle.VerticalBlinds,
+            TransitionStyle.StarWipe,
+            TransitionStyle.RadialClock
+        };
+
         private static readonly int RadiusProperty = Shader.PropertyToID("_Radius");
         private static readonly int CenterXProperty = Shader.PropertyToID("_CenterX");
         private static readonly int CenterYProperty = Shader.PropertyToID("_CenterY");
+        private static readonly int TransitionTypeProperty = Shader.PropertyToID("_TransitionType");
+        private static readonly int ProgressProperty = Shader.PropertyToID("_Progress");
+        private static readonly int ScreenBoundsProperty = Shader.PropertyToID("_ScreenBounds");
+        private static readonly int BlindCountProperty = Shader.PropertyToID("_BlindCount");
 
         private void Awake()
         {
@@ -68,12 +146,15 @@ namespace Game.View.UI
             {
                 transitionCanvas.gameObject.SetActive(false);
             }
+
+            _isCovered = playOpenOnStart;
         }
 
         private void Start()
         {
             if (playOpenOnStart)
             {
+                _hasStartedOpenOnStart = true;
                 OpenAsync().Forget();
             }
         }
@@ -173,6 +254,22 @@ namespace Game.View.UI
             return Easing.Standard(openEase);
         }
 
+        private static bool UsesLinearEasing(TransitionStyle style)
+        {
+            return style == TransitionStyle.HorizontalCurtain
+                || style == TransitionStyle.VerticalBlinds
+                || style == TransitionStyle.RadialClock;
+        }
+
+        private Easing GetDefaultEasingForStyle(TransitionStyle style, bool isOpening)
+        {
+            if (UsesLinearEasing(style))
+            {
+                return Easing.Standard(Ease.Linear);
+            }
+            return isOpening ? GetDefaultOpenEasing() : Easing.Standard(closeEase);
+        }
+
         /// <summary>
         /// Mở màn hình (vòng tròn mở rộng từ 0 -> maxRadius hé lộ game)
         /// </summary>
@@ -187,8 +284,7 @@ namespace Game.View.UI
                 audioPlayer?.Play(AudioCueId.Transition);
 
             Vector2 uvCenter = target != null ? CalculateCenterUV(target.position) : CalculateCenterUV();
-            Easing activeEasing = easing ?? GetDefaultOpenEasing();
-            await PlayTransitionAsync(0f, maxRadius, uvCenter, duration ?? openDuration, activeEasing, false);
+            await PlayTransitionAsync(0f, 1f, uvCenter, duration ?? openDuration, easing, false, true);
         }
 
         public async UniTask OpenAsync(Vector3 worldPosition, float? duration = null, Easing? easing = null)
@@ -202,12 +298,11 @@ namespace Game.View.UI
                 audioPlayer?.Play(AudioCueId.Transition);
 
             Vector2 uvCenter = CalculateCenterUV(worldPosition);
-            Easing activeEasing = easing ?? GetDefaultOpenEasing();
-            await PlayTransitionAsync(0f, maxRadius, uvCenter, duration ?? openDuration, activeEasing, false);
+            await PlayTransitionAsync(0f, 1f, uvCenter, duration ?? openDuration, easing, false, true);
         }
 
         /// <summary>
-        /// Đóng màn hình (vòng tròn thu hẹp từ maxRadius -> 0 che đen game)
+        /// Đóng màn hình (thu hẹp từ 1 -> 0 che đen game)
         /// </summary>
         public async UniTask CloseAsync(Transform target = null, float? duration = null, Easing? easing = null)
         {
@@ -220,8 +315,7 @@ namespace Game.View.UI
                 audioPlayer?.Play(AudioCueId.Transition);
 
             Vector2 uvCenter = target != null ? CalculateCenterUV(target.position) : CalculateCenterUV();
-            Easing activeEasing = easing ?? Easing.Standard(closeEase);
-            await PlayTransitionAsync(maxRadius, 0f, uvCenter, duration ?? closeDuration, activeEasing, true);
+            await PlayTransitionAsync(1f, 0f, uvCenter, duration ?? closeDuration, easing, true, false);
         }
 
         public async UniTask CloseAsync(Vector3 worldPosition, float? duration = null, Easing? easing = null)
@@ -235,8 +329,7 @@ namespace Game.View.UI
                 audioPlayer?.Play(AudioCueId.Transition);
 
             Vector2 uvCenter = CalculateCenterUV(worldPosition);
-            Easing activeEasing = easing ?? Easing.Standard(closeEase);
-            await PlayTransitionAsync(maxRadius, 0f, uvCenter, duration ?? closeDuration, activeEasing, true);
+            await PlayTransitionAsync(1f, 0f, uvCenter, duration ?? closeDuration, easing, true, false);
         }
 
         /// <summary>
@@ -279,52 +372,157 @@ namespace Game.View.UI
         // Core Animation & Math
         // ─────────────────────────────────────────────────────────────
 
-        private async UniTask PlayTransitionAsync(float startRadius, float endRadius, Vector2 centerUV, float duration, Easing easing, bool blockRaycastsAfter)
+        private TransitionStyle SelectStyleForTransition(bool isOpening)
+        {
+            if (isOpening && _hasActiveCloseStyle)
+            {
+                _hasActiveCloseStyle = false;
+                return _activeStyle;
+            }
+
+            _activeStyle = PickNextStyle();
+            _hasActiveCloseStyle = !isOpening;
+            return _activeStyle;
+        }
+
+        private TransitionStyle PickNextStyle()
+        {
+            if (selectionMode == TransitionSelectionMode.Fixed)
+            {
+                return RememberStyle(fixedStyle);
+            }
+
+            TransitionStyle[] pool = (stylePool != null && stylePool.Length > 0) ? stylePool : AllStyles;
+            if (pool.Length == 1)
+            {
+                return RememberStyle(pool[0]);
+            }
+
+            if (selectionMode == TransitionSelectionMode.Cycle)
+            {
+                _cycleIndex = (_cycleIndex + 1) % pool.Length;
+                return RememberStyle(pool[_cycleIndex]);
+            }
+
+            // RandomNoRepeat: avoid repeating the immediately preceding style when pool has > 1 distinct styles
+            if (_hasPickedStyle)
+            {
+                int candidateCount = 0;
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    if (pool[i] != _lastPickedStyle)
+                        candidateCount++;
+                }
+
+                if (candidateCount > 0)
+                {
+                    int targetIndex = UnityEngine.Random.Range(0, candidateCount);
+                    for (int i = 0; i < pool.Length; i++)
+                    {
+                        if (pool[i] == _lastPickedStyle)
+                            continue;
+
+                        if (targetIndex == 0)
+                            return RememberStyle(pool[i]);
+
+                        targetIndex--;
+                    }
+                }
+            }
+
+            return RememberStyle(pool[UnityEngine.Random.Range(0, pool.Length)]);
+        }
+
+        private TransitionStyle RememberStyle(TransitionStyle style)
+        {
+            _lastPickedStyle = style;
+            _hasPickedStyle = true;
+            return style;
+        }
+
+        private void ApplyStyleProperties(Material mat, TransitionStyle style)
+        {
+            if (mat == null) return;
+            mat.SetFloat(TransitionTypeProperty, (float)style);
+            mat.SetFloat(BlindCountProperty, Mathf.Clamp(verticalBlindCount, 2, 16));
+        }
+
+        private void ApplyTransitionProgress(Material mat, float progress)
+        {
+            if (mat == null) return;
+            float clamped = Mathf.Clamp01(progress);
+            mat.SetFloat(ProgressProperty, clamped);
+            mat.SetFloat(RadiusProperty, clamped * maxRadius);
+        }
+
+        private async UniTask PlayTransitionAsync(float startProgress, float endProgress, Vector2 centerUV, float duration, Easing? easingOverride, bool blockRaycastsAfter, bool isOpening)
         {
             _currentTween.Stop();
-
-            ResolveReferences();
-
-            if (transitionCanvas != null)
+            _isTransitioning = true;
+            if (!isOpening)
             {
-                transitionCanvas.gameObject.SetActive(true);
+                _isCovered = true;
             }
 
-            if (transitionImage != null)
+            try
             {
-                transitionImage.gameObject.SetActive(true);
-                transitionImage.raycastTarget = true; // Chặn input khi đang chuyển cảnh
-            }
+                ResolveReferences();
 
-            ApplyCenterAndSize(centerUV);
-
-            Material mat = GetActiveMaterial();
-            if (mat != null)
-            {
-                mat.SetFloat(RadiusProperty, startRadius);
-
-                _currentTween = Tween.Custom(startRadius, endRadius, duration: duration, ease: easing, onValueChange: val =>
-                {
-                    if (mat != null)
-                    {
-                        mat.SetFloat(RadiusProperty, val);
-                    }
-                });
-
-                await _currentTween;
-            }
-
-            // Nếu đã mở hoàn toàn, tắt raycast để người chơi tương tác với game
-            if (!blockRaycastsAfter)
-            {
-                if (transitionImage != null)
-                {
-                    transitionImage.raycastTarget = false;
-                }
                 if (transitionCanvas != null)
                 {
-                    transitionCanvas.gameObject.SetActive(false);
+                    transitionCanvas.gameObject.SetActive(true);
                 }
+
+                if (transitionImage != null)
+                {
+                    transitionImage.gameObject.SetActive(true);
+                    transitionImage.raycastTarget = true; // Chặn input khi đang chuyển cảnh
+                }
+
+                TransitionStyle style = SelectStyleForTransition(isOpening);
+                Easing activeEasing = easingOverride ?? GetDefaultEasingForStyle(style, isOpening);
+                ApplyCenterAndSize(centerUV);
+
+                Material mat = GetActiveMaterial();
+                if (mat != null)
+                {
+                    ApplyStyleProperties(mat, style);
+                    ApplyTransitionProgress(mat, startProgress);
+
+                    _currentTween = Tween.Custom(startProgress, endProgress, duration: duration, ease: activeEasing, onValueChange: val =>
+                    {
+                        if (mat != null)
+                        {
+                            ApplyTransitionProgress(mat, val);
+                        }
+                    });
+
+                    await _currentTween;
+                }
+
+                // Nếu đã mở hoàn toàn, tắt raycast để người chơi tương tác với game
+                if (!blockRaycastsAfter)
+                {
+                    if (transitionImage != null)
+                    {
+                        transitionImage.raycastTarget = false;
+                    }
+                    if (transitionCanvas != null)
+                    {
+                        transitionCanvas.gameObject.SetActive(false);
+                    }
+                }
+
+                if (isOpening)
+                {
+                    _isCovered = false;
+                    _isTransitioning = false;
+                    OnOpenCompleted?.Invoke();
+                }
+            }
+            finally
+            {
+                _isTransitioning = false;
             }
         }
 
@@ -388,18 +586,30 @@ namespace Game.View.UI
             if (_canvasRectTransform == null) return;
 
             Rect canvasRect = _canvasRectTransform.rect;
-            float squareValue = Mathf.Max(canvasRect.width, canvasRect.height);
+            float canvasWidth = Mathf.Max(canvasRect.width, 1f);
+            float canvasHeight = Mathf.Max(canvasRect.height, 1f);
+            float squareValue = Mathf.Max(canvasWidth, canvasHeight);
 
             if (_imageRectTransform != null)
             {
                 _imageRectTransform.sizeDelta = new Vector2(squareValue, squareValue);
             }
 
+            float halfVisibleX = 0.5f * (canvasWidth / squareValue);
+            float halfVisibleY = 0.5f * (canvasHeight / squareValue);
+            Vector4 screenBounds = new Vector4(
+                0.5f - halfVisibleX,
+                0.5f - halfVisibleY,
+                0.5f + halfVisibleX,
+                0.5f + halfVisibleY
+            );
+
             Material mat = GetActiveMaterial();
             if (mat != null)
             {
                 mat.SetFloat(CenterXProperty, centerUV.x);
                 mat.SetFloat(CenterYProperty, centerUV.y);
+                mat.SetVector(ScreenBoundsProperty, screenBounds);
             }
         }
 
@@ -421,8 +631,8 @@ namespace Game.View.UI
 #if UNITY_EDITOR
         private float _editorAnimStartTime;
         private float _editorAnimDuration;
-        private float _editorAnimStartRadius;
-        private float _editorAnimEndRadius;
+        private float _editorAnimStartProgress;
+        private float _editorAnimEndProgress;
         private bool _isEditorAnimating;
         private bool _isEditorOpening;
 
@@ -437,7 +647,7 @@ namespace Game.View.UI
             }
             else
             {
-                StartEditorAnimation(maxRadius, 0f, closeDuration, isOpening: false, onComplete: () =>
+                StartEditorAnimation(1f, 0f, closeDuration, isOpening: false, onComplete: () =>
                 {
                     EditorDelayThenOpen().Forget();
                 });
@@ -448,7 +658,7 @@ namespace Game.View.UI
         {
             float wait = delayBetweenTransitions > 0f ? delayBetweenTransitions : 0.2f;
             await UniTask.Delay(TimeSpan.FromSeconds(wait));
-            StartEditorAnimation(0f, maxRadius, openDuration, isOpening: true);
+            StartEditorAnimation(0f, 1f, openDuration, isOpening: true);
         }
 
         [ContextMenu("Tween Mở (Open)")]
@@ -460,7 +670,7 @@ namespace Game.View.UI
             }
             else
             {
-                StartEditorAnimation(0f, maxRadius, openDuration, isOpening: true);
+                StartEditorAnimation(0f, 1f, openDuration, isOpening: true);
             }
         }
 
@@ -473,11 +683,11 @@ namespace Game.View.UI
             }
             else
             {
-                StartEditorAnimation(maxRadius, 0f, closeDuration, isOpening: false);
+                StartEditorAnimation(1f, 0f, closeDuration, isOpening: false);
             }
         }
 
-        private void StartEditorAnimation(float startRadius, float endRadius, float duration, bool isOpening, Action onComplete = null)
+        private void StartEditorAnimation(float startProgress, float endProgress, float duration, bool isOpening, Action onComplete = null)
         {
             ResolveReferences();
             if (transitionCanvas != null) transitionCanvas.gameObject.SetActive(true);
@@ -485,11 +695,15 @@ namespace Game.View.UI
             {
                 transitionImage.gameObject.SetActive(true);
                 Vector2 uvCenter = testTarget != null ? CalculateCenterUV(testTarget.position) : CalculateCenterUV();
+                TransitionStyle style = SelectStyleForTransition(isOpening);
                 ApplyCenterAndSize(uvCenter);
+                Material mat = GetActiveMaterial();
+                ApplyStyleProperties(mat, style);
+                ApplyTransitionProgress(mat, startProgress);
             }
 
-            _editorAnimStartRadius = startRadius;
-            _editorAnimEndRadius = endRadius;
+            _editorAnimStartProgress = startProgress;
+            _editorAnimEndProgress = endProgress;
             _editorAnimDuration = duration > 0f ? duration : 0.8f;
             _editorAnimStartTime = (float)UnityEditor.EditorApplication.timeSinceStartup;
             _isEditorOpening = isOpening;
@@ -507,21 +721,25 @@ namespace Game.View.UI
             float elapsed = (float)UnityEditor.EditorApplication.timeSinceStartup - _editorAnimStartTime;
             float t = Mathf.Clamp01(elapsed / _editorAnimDuration);
 
-            float radius;
-            if (_isEditorOpening && useOpenCurve && openCurve != null && openCurve.length >= 2)
+            float progress;
+            if (UsesLinearEasing(_activeStyle))
             {
-                float progress = openCurve.Evaluate(t);
-                radius = Mathf.LerpUnclamped(_editorAnimStartRadius, _editorAnimEndRadius, progress);
+                progress = Mathf.Lerp(_editorAnimStartProgress, _editorAnimEndProgress, t);
+            }
+            else if (_isEditorOpening && useOpenCurve && openCurve != null && openCurve.length >= 2)
+            {
+                float curveVal = openCurve.Evaluate(t);
+                progress = Mathf.LerpUnclamped(_editorAnimStartProgress, _editorAnimEndProgress, curveVal);
             }
             else
             {
                 float smoothT = t * t * (3f - 2f * t);
-                radius = Mathf.Lerp(_editorAnimStartRadius, _editorAnimEndRadius, smoothT);
+                progress = Mathf.Lerp(_editorAnimStartProgress, _editorAnimEndProgress, smoothT);
             }
 
             if (transitionImage != null && transitionImage.material != null)
             {
-                transitionImage.material.SetFloat(RadiusProperty, radius);
+                ApplyTransitionProgress(transitionImage.material, progress);
                 UnityEditor.EditorUtility.SetDirty(transitionImage);
             }
 
@@ -532,7 +750,7 @@ namespace Game.View.UI
                 UnityEditor.EditorApplication.update -= OnEditorUpdate;
                 _isEditorAnimating = false;
 
-                if (_editorAnimEndRadius > 0f)
+                if (_editorAnimEndProgress > 0f)
                 {
                     if (transitionImage != null) transitionImage.raycastTarget = false;
                     if (transitionCanvas != null) transitionCanvas.gameObject.SetActive(false);

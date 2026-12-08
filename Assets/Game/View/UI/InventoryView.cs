@@ -38,13 +38,34 @@ namespace Game.View.UI
         private void OnEnable()
         {
             if (_inventory != null)
+            {
+                _inventory.OnInventoryUpdate -= UpdateView;
                 _inventory.OnInventoryUpdate += UpdateView;
+                SyncTextImmediate();
+            }
         }
 
         private void OnDisable()
         {
             if (_inventory != null)
                 _inventory.OnInventoryUpdate -= UpdateView;
+        }
+
+        private void SyncTextImmediate()
+        {
+            if (_inventory == null) return;
+
+            if (goldView != null)
+            {
+                Tween.StopAll(goldView);
+                goldView.text = _inventory.Gold.ToString();
+            }
+
+            if (gemView != null)
+            {
+                Tween.StopAll(gemView);
+                gemView.text = _inventory.Gem.ToString();
+            }
         }
 
         private void UpdateView()

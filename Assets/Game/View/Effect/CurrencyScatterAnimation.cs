@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Game.Events;
+using Game.View.Audio;
 using PrimeTween;
 using UnityEngine;
 
@@ -35,6 +37,9 @@ namespace Game.View.Effect
         [Min(0f)] [SerializeField] private float shrinkDuration = 0.25f;
         [Min(0f)] [SerializeField] private float shrinkStaggerInterval;
         [SerializeField] private Ease shrinkEase = Ease.InBack;
+
+        [Header("Audio")]
+        [SerializeField] private AudioPlayer audioPlayer;
 
         private readonly Queue<RectTransform> _pool = new();
         private readonly HashSet<RectTransform> _activeCoins = new();
@@ -133,6 +138,8 @@ namespace Game.View.Effect
 
             try
             {
+                ResolveAudioPlayer()?.Play(AudioCueId.CoinBurst);
+
                 // Phase 1: spawn at the source and scatter in a random radial distribution.
                 for (int i = 0; i < count; i++)
                 {
@@ -402,6 +409,13 @@ namespace Game.View.Effect
             coin.localScale = Vector3.one;
             coin.gameObject.SetActive(false);
             _pool.Enqueue(coin);
+        }
+
+        private AudioPlayer ResolveAudioPlayer()
+        {
+            if (audioPlayer == null)
+                audioPlayer = FindFirstObjectByType<AudioPlayer>();
+            return audioPlayer;
         }
     }
 }

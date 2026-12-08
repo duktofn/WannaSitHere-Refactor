@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Events;
+using Game.View.Audio;
 using PrimeTween;
 using UnityEngine;
 
@@ -27,6 +28,9 @@ namespace Game.View.UI
         [SerializeField] private VoidEventChannelSO onMainPanelChange;
         [SerializeField] private VoidEventChannelSO onLoginPanelChange;
         [SerializeField] private VoidEventChannelSO onShopPanelChange;
+
+        [Header("Audio")]
+        [SerializeField] private AudioPlayer audioPlayer;
 
         private readonly EventListener _listener = new();
         private List<Vector2> panelPos;
@@ -139,6 +143,7 @@ namespace Game.View.UI
 
         public void MoveTo(PanelType target, bool animate = true)
         {
+            PanelType previousPanel = _currentPanel;
             _currentPanel = target;
             panelPos = GetPanelPositions(target);
 
@@ -148,6 +153,11 @@ namespace Game.View.UI
             {
                 ApplyPanelPositions(panelPos[0], panelPos[1], panelPos[2]);
                 return;
+            }
+
+            if (target != previousPanel)
+            {
+                ResolveAudioPlayer()?.Play(AudioCueId.PanelSlide);
             }
 
             Vector2 startShop = _shopRect != null ? _shopRect.anchoredPosition : panelPos[0];
@@ -185,5 +195,12 @@ namespace Game.View.UI
         private void GoToMainPanel() => MoveTo(PanelType.Main);
         private void GoToShopPanel() => MoveTo(PanelType.Shop);
         private void GoToLoginPanel() => MoveTo(PanelType.Login);
+
+        private AudioPlayer ResolveAudioPlayer()
+        {
+            if (audioPlayer == null)
+                audioPlayer = FindFirstObjectByType<AudioPlayer>();
+            return audioPlayer;
+        }
     }
 }
