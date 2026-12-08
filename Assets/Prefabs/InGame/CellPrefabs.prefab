@@ -142,7 +142,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.View::Game.View.Board.CellView
   spriteRenderer: {fileID: -4017916868443775454}
-  foodTooltips: {fileID: 1537363800532209841}
+  foodTooltips: {fileID: 5186082401732036565}
   personSpawner: {fileID: 0}
   personView: {fileID: 1362204648338547286, guid: 0cc523f4cefaf974bacd4a38408820ab, type: 3}
 --- !u!61 &4311430509083209812

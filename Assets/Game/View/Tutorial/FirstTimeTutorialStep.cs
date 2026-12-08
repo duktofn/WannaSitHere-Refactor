@@ -528,7 +528,7 @@ namespace Game.View.Tutorial
                     _message.fontSharedMaterial = fontMaterial;
                 _message.color = Color.white;
                 _message.enableAutoSizing = false;
-                _message.enableWordWrapping = true;
+                _message.textWrappingMode = TextWrappingModes.Normal;
                 _message.margin = Vector4.zero;
                 _message.alignment = TextAlignmentOptions.Center;
                 _message.raycastTarget = false;
