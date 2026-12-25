@@ -1,0 +1,2803 @@
+<!-- Mô hình minh họa thiết kế 3D — không phải số liệu khảo sát/kiểm thử thực tế. -->
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mô phỏng 3D — Cải tiến dịch vụ cấp nguồn điện trong lớp học</title>
+  <style>
+    :root {
+      --bg-panel: rgba(15, 23, 42, 0.80);
+      --bg-panel-solid: rgba(15, 23, 42, 0.94);
+      --border-panel: rgba(148, 163, 184, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #2563eb;
+      --accent-sky: #38bdf8;
+      --accent-teal: #0d9488;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-green: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1220;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #canvas-container.pointer-hover {
+      cursor: pointer;
+    }
+
+    .panel {
+      position: fixed;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-panel);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      z-index: 10;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .ui-hidden .panel:not(#restore-ui-btn):not(#demo-banner) {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    /* TOP CONTROL BAR */
+    #top-panel {
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-between {
+      justify-content: space-between;
+    }
+
+    .group-seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: rgba(148, 163, 184, 0.25);
+      margin: 0 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
+      line-height: 1.25;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.96);
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: var(--accent-blue);
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 12px rgba(37, 99, 235, 0.48);
+    }
+
+    .btn.active-danger {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 12px rgba(220, 38, 38, 0.45);
+    }
+
+    .btn.active-amber {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 12px rgba(217, 119, 6, 0.42);
+    }
+
+    .btn.sub-active {
+      background: var(--accent-teal);
+      border-color: #5eead4;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn.toggle-on {
+      background: rgba(14, 116, 144, 0.85);
+      border-color: #38bdf8;
+      color: #f0f9ff;
+      font-weight: 600;
+    }
+
+    .btn.demo-btn {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border-color: #34d399;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn.demo-btn:hover {
+      background: linear-gradient(135deg, #10b981, #14b8a6);
+    }
+
+    .btn.demo-btn.running {
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      border-color: #fbbf24;
+    }
+
+    .btn.sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .badge-chosen {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .badge-backup {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    #flip-controls {
+      display: none;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    #flip-controls.visible {
+      display: flex;
+    }
+
+    /* CAMERA PRESETS BAR (Right or bottom-above-info) */
+    #camera-bar {
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cam-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    #info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    #info-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #info-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-sky);
+    }
+
+    #info-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    #info-body {
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #info-body.collapsed {
+      display: none;
+    }
+
+    #info-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    #info-sub {
+      font-size: 12px;
+      color: #5eead4;
+      font-weight: 500;
+    }
+
+    .controls-hint {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .controls-hint kbd {
+      background: rgba(51, 65, 85, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-size: 10.5px;
+      color: #e2e8f0;
+      font-family: inherit;
+    }
+
+    .disclaimer-tag {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    /* HOVER TOOLTIP */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #f8fafc;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      display: none;
+      white-space: nowrap;
+      transform: translate(14px, -14px);
+    }
+
+    #hover-tooltip .tt-status {
+      font-size: 11px;
+      margin-top: 2px;
+      color: #94a3b8;
+    }
+
+    #hover-tooltip .dot-on {
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    #hover-tooltip .dot-off {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    /* DEMO STEP BANNER */
+    #demo-banner {
+      position: fixed;
+      top: calc(120px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(6, 78, 59, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ecfdf5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .ui-hidden #demo-banner {
+      top: calc(16px + env(safe-area-inset-top, 0px));
+    }
+
+    /* RESTORE UI BUTTON */
+    #restore-ui-btn {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      z-index: 30;
+      display: none;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ui-hidden #restore-ui-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* DESIGN THINKING MODAL */
+    #dt-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #dt-modal-backdrop.open {
+      display: flex;
+    }
+
+    #dt-modal {
+      background: var(--bg-panel-solid);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      border-radius: 16px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #dt-modal h2 {
+      font-size: 17px;
+      color: var(--accent-sky);
+      margin-bottom: 4px;
+    }
+
+    #dt-modal .modal-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    #dt-modal h3 {
+      font-size: 13.5px;
+      color: #f8fafc;
+      margin: 12px 0 6px;
+      border-left: 3px solid var(--accent-sky);
+      padding-left: 8px;
+    }
+
+    #dt-modal p,
+    #dt-modal li {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    #dt-modal ul {
+      padding-left: 18px;
+      margin-bottom: 6px;
+    }
+
+    .hmw-box {
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-style: italic;
+      color: #e0f2fe !important;
+      margin: 6px 0 10px;
+    }
+
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+
+    table.cmp-table th,
+    table.cmp-table td {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.cmp-table th {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    table.cmp-table tr.row-chosen {
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    table.cmp-table tr.row-backup {
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      #top-panel {
+        padding: 8px 9px;
+        gap: 6px;
+      }
+
+      #camera-bar {
+        padding: 8px 9px;
+        gap: 6px;
+      }
+
+      .btn {
+        padding: 5px 8px;
+        font-size: 11.5px;
+      }
+
+      .btn.sm {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+
+      .divider-v {
+        display: none;
+      }
+
+      .controls-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- TOP CONTROLS -->
+  <div id="top-panel" class="panel">
+    <div class="row row-between">
+      <div class="group-seg">
+        <button id="btn-mode-current" class="btn active-danger" data-mode="current">1. Hiện trạng</button>
+        <button id="btn-mode-flip" class="btn" data-mode="flip">
+          2. Ổ gập dưới chân <span class="badge badge-chosen">Chọn</span>
+        </button>
+        <button id="btn-mode-underdesk" class="btn" data-mode="underdesk">
+          3. Ổ gầm bàn <span class="badge badge-backup">Dự phòng</span>
+        </button>
+      </div>
+
+      <div class="group-seg">
+        <button id="btn-walls" class="btn sm toggle-on" title="Chuyển chế độ hiển thị tường">Tường: Tự động</button>
+        <button id="btn-xray" class="btn sm" title="Làm mờ mặt bàn và ghế để nhìn xuyên xuống ổ cắm dưới sàn">Mờ bàn/ghế</button>
+        <button id="btn-circuit" class="btn sm" title="Hiển thị sơ đồ đường dây âm sàn và cụm aptomat (2–4 chỗ/cụm)">Sơ đồ cụm tải</button>
+        <button id="btn-dt-doc" class="btn sm" title="Xem tóm tắt quy trình Tư duy thiết kế & bảng so sánh 5 phương án">Hồ sơ dự án</button>
+        <button id="btn-hide-ui" class="btn sm" title="Ẩn giao diện để quay video / quan sát toàn màn hình (Phím H)">Ẩn UI</button>
+      </div>
+    </div>
+
+    <div id="flip-controls" class="row row-between">
+      <div class="group-seg">
+        <button id="btn-fold-a" class="btn sm sub-active">Kiểu A: Khối bật nghiêng kiểu GS25 (52°)</button>
+        <button id="btn-fold-b" class="btn sm">Kiểu B: Khối nhấn trồi đứng</button>
+        <span class="divider-v"></span>
+        <button id="btn-open-all" class="btn sm">Bật tất cả</button>
+        <button id="btn-close-all" class="btn sm">Gập tất cả</button>
+        <button id="btn-plug-toggle" class="btn sm toggle-on">Cắm dây sạc mẫu</button>
+      </div>
+      <div class="group-seg">
+        <button id="btn-demo-seq" class="btn sm demo-btn">▶ Demo: Nhấn bật → Cắm → Gập</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEMO BANNER -->
+  <div id="demo-banner"></div>
+
+  <!-- RESTORE UI BUTTON -->
+  <button id="restore-ui-btn" title="Hiện lại bảng điều khiển (Phím H)">Hiện giao diện (H)</button>
+
+  <!-- HOVER TOOLTIP -->
+  <div id="hover-tooltip"></div>
+
+  <!-- BOTTOM CAMERA PRESETS & INFO -->
+  <div id="camera-bar" class="panel">
+    <div class="row">
+      <span class="cam-label">Góc nhìn:</span>
+      <button class="btn sm cam-preset" data-preset="overview">Toàn cảnh</button>
+      <button class="btn sm cam-preset" data-preset="topdown">Mặt bằng (trên xuống)</button>
+      <button class="btn sm cam-preset" data-preset="minh">Góc nhìn Minh (dãy giữa)</button>
+      <button class="btn sm cam-preset" data-preset="closeup">Cận cảnh ổ cắm</button>
+      <button class="btn sm cam-preset" data-preset="aisle">Dọc lối đi</button>
+      <button class="btn sm cam-preset" data-preset="panel">Tủ điện & Aptomat</button>
+      <button class="btn sm cam-preset" data-preset="under">Soi gầm bàn</button>
+    </div>
+
+    <div id="info-header" title="Nhấp để thu gọn / mở rộng mô tả">
+      <div id="info-title-wrap">
+        <div id="info-title">Hiện trạng dịch vụ cấp nguồn</div>
+        <span id="info-pill">30 bàn đôi · 60 chỗ · 4 ổ tường</span>
+      </div>
+      <button id="btn-toggle-info" class="btn sm">Thu gọn</button>
+    </div>
+
+    <div id="info-body">
+      <div id="info-desc">
+        Chỉ có 4 ổ cắm trên hai tường biên. Sinh viên ngồi dãy giữa (như Minh) phải mang ổ riêng hoặc kéo dây nối dài vắt qua lối đi, gây vướng chân, dễ hỏng và dễ quá tải / nhảy cầu dao khi cắm chung nhiều laptop.
+      </div>
+      <div id="info-sub" style="display: none;"></div>
+      <div class="controls-hint">
+        <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Di chuyển (giữ <kbd>Shift</kbd> đi nhanh)</span>
+        <span><kbd>Q E</kbd> Hạ/nâng tầm nhìn</span>
+        <span><kbd>Kéo trái</kbd> Xoay 360°</span>
+        <span><kbd>Kéo phải</kbd> Pan</span>
+        <span><kbd>Cuộn</kbd> Zoom sát ổ</span>
+        <span><kbd>Nhấp ổ gập</kbd> Bay thẳng vào xem & bật/gập</span>
+        <span><kbd>R</kbd>/<kbd>Esc</kbd> Toàn cảnh</span>
+      </div>
+      <div class="disclaimer-tag">
+        Mô hình minh họa thiết kế 3D — các thông số bố trí mang tính mô phỏng, không thay thế số liệu khảo sát/kiểm thử thực tế.
+      </div>
+    </div>
+  </div>
+
+  <!-- DESIGN THINKING SUMMARY MODAL -->
+  <div id="dt-modal-backdrop">
+    <div id="dt-modal">
+      <div class="modal-header">
+        <div>
+          <h2>Cải tiến dịch vụ cấp nguồn điện trong lớp học</h2>
+          <div class="modal-sub">Tóm tắt quy trình Tư duy thiết kế (Design Thinking) bám sát tài liệu dự án</div>
+        </div>
+        <button id="btn-close-modal" class="btn sm">Đóng ✕</button>
+      </div>
+
+      <h3>1–3. Bối cảnh, Thấu cảm & Xác định vấn đề</h3>
+      <ul>
+        <li><strong>Ba hạn chế cốt lõi:</strong> Thiếu điểm cấp nguồn và phân bố không đều giữa các dãy; phụ thuộc ổ cá nhân và cắm chung gây quá tải/nóng ổ/nhảy cầu dao; dây nối dài vắt ngang lối đi gây vướng và mất an toàn.</li>
+        <li><strong>Persona:</strong> <em>Minh</em> — sinh viên năm 3, học 4–5 tiết liền, mang laptop 2–3 kg, ngồi dãy giữa. Mục tiêu: sạc được laptop cả buổi mà không cần xin ổ hay kéo dây qua lối đi.</li>
+      </ul>
+      <p class="hmw-box">
+        <strong>How might we:</strong> Làm thế nào để dịch vụ cấp nguồn điện trong lớp học phục vụ được sinh viên ở mọi vị trí, an toàn, không cần mang ổ riêng hay kéo dây qua lối đi?
+      </p>
+
+      <h3>4. So sánh 5 phương án (Ideate — Brainstorm & SCAMPER)</h3>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>Phương án</th>
+            <th>Ưu điểm</th>
+            <th>Nhược điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-chosen">
+            <td><strong>Ổ gập dưới sàn / chân bàn (Chọn)</strong></td>
+            <td>Gọn khi không dùng, phục vụ được dãy giữa, không vướng lối đi</td>
+            <td>Chi phí thi công cao, cần nắp chống nước</td>
+          </tr>
+          <tr class="row-backup">
+            <td><strong>Ổ gắn dưới gầm bàn (Dự phòng)</strong></td>
+            <td>Rẻ, dễ lắp đặt</td>
+            <td>Không gập gọn, dễ va chạm đầu gối/chân</td>
+          </tr>
+          <tr>
+            <td>Thanh ổ điện dọc lối đi</td>
+            <td>Nhiều ổ cắm</td>
+            <td>Vướng chân, dễ vấp ngã</td>
+          </tr>
+          <tr>
+            <td>Trụ sạc giữa phòng</td>
+            <td>Dùng chung cho nhiều người</td>
+            <td>Chiếm chỗ, khó đặt ở lớp nhỏ</td>
+          </tr>
+          <tr>
+            <td>Pin dự phòng cho mượn</td>
+            <td>Không cần thi công</td>
+            <td>Không đủ dung lượng cho cả buổi học dài</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5–7. Thiết kế mẫu (Prototype), Kiểm thử & Lưu ý</h3>
+      <ul>
+        <li><strong>Cụm tải an toàn:</strong> Mỗi cụm phục vụ 2–4 chỗ ngồi, có aptomat riêng giới hạn tải và phân bổ nhánh về tủ điện phòng học.</li>
+        <li><strong>Chi tiết bảo vệ trên ổ gập:</strong> Khung âm sàn có gioăng/nắp chống nước, cơ chế tự ngắt nguồn khi gập vào (đèn LED xanh tắt khi đóng), kèm bảng hướng dẫn sử dụng in trực tiếp trên nắp và treo cạnh bảng lớp.</li>
+        <li><strong>Kiểm thử (Test):</strong> Mời 5–8 sinh viên dùng thử để đo thời gian mở–cắm–gập, mức độ vướng chân, cảm nhận an toàn và điều chỉnh vòng hai.</li>
+        <li><strong>Lưu ý dữ liệu:</strong> Mọi số liệu thấu cảm và kiểm thử cần thu thập thực tế trước khi đưa vào báo cáo chính thức.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById('canvas-container');
+      const tooltip = document.getElementById('hover-tooltip');
+      const demoBanner = document.getElementById('demo-banner');
+
+      // ============================================================
+      // 1. SCENE, CAMERA, RENDERER
+      // ============================================================
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.Fog(0x0f172a, 24, 52);
+
+      const camera = new THREE.PerspectiveCamera(
+        46,
+        window.innerWidth / window.innerHeight,
+        0.02,
+        120
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // ============================================================
+      // 2. LIGHTING
+      // ============================================================
+      const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.65);
+      hemiLight.position.set(0, 12, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.92);
+      dirLight.position.set(6, 15, 7);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 36;
+      dirLight.shadow.camera.left = -9.5;
+      dirLight.shadow.camera.right = 9.5;
+      dirLight.shadow.camera.top = 9.5;
+      dirLight.shadow.camera.bottom = -9.5;
+      dirLight.shadow.bias = -0.0004;
+      scene.add(dirLight);
+
+      // Gentle fill light from opposite window side so underside of desks is readable
+      const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.32);
+      fillLight.position.set(-8, 4, -5);
+      scene.add(fillLight);
+
+      // ============================================================
+      // 3. PROCEDURAL CANVAS TEXTURES (zero external image files)
+      // ============================================================
+      function makeTileFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d7e0ea';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Subtle tile variation
+        const tiles = 4;
+        const step = 512 / tiles;
+        for (let y = 0; y < tiles; y++) {
+          for (let x = 0; x < tiles; x++) {
+            const shade = ((x + y) % 2 === 0) ? '#dce4ee' : '#d2dce7';
+            ctx.fillStyle = shade;
+            ctx.fillRect(x * step + 2, y * step + 2, step - 4, step - 4);
+          }
+        }
+        ctx.strokeStyle = '#b6c4d4';
+        ctx.lineWidth = 3;
+        for (let i = 0; i <= tiles; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * step, 0);
+          ctx.lineTo(i * step, 512);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i * step);
+          ctx.lineTo(512, i * step);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 7);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      function makeWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d6b07c';
+        ctx.fillRect(0, 0, 256, 128);
+        for (let i = 0; i < 45; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(139, 90, 43, 0.08)' : 'rgba(255, 240, 210, 0.09)';
+          ctx.fillRect(0, (i * 3.1) % 128, 256, 1 + (i % 3));
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeBlackboardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 320;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(0, 0, 1024, 320);
+
+        // Chalk dust glow
+        const grad = ctx.createRadialGradient(512, 160, 40, 512, 160, 480);
+        grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.12)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 320);
+
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.font = 'bold 40px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CẢI TIẾN DỊCH VỤ CẤP NGUỒN ĐIỆN LỚP HỌC', 512, 105);
+
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.88)';
+        ctx.font = '26px "Segoe UI", sans-serif';
+        ctx.fillText('Giải pháp ổ gập âm sàn · Aptomat theo cụm · Tự ngắt khi đóng', 512, 165);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(160, 200);
+        ctx.lineTo(864, 200);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
+        ctx.font = '22px "Segoe UI", sans-serif';
+        ctx.fillText('An toàn cho mọi vị trí ngồi — Không kéo dây qua lối đi', 512, 248);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeSafetyPosterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 640;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 640);
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(0, 0, 512, 92);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('HƯỚNG DẪN SỬ DỤNG', 256, 42);
+        ctx.font = '22px "Segoe UI", sans-serif';
+        ctx.fillText('Ổ CẮM GẬP ÂM SÀN AN TOÀN', 256, 74);
+
+        const steps = [
+          ['1. Mở nắp chống nước', 'Nhấn chốt để bật nắp lên. Đèn xanh sáng báo sẵn sàng cấp điện.'],
+          ['2. Cắm sạc gọn gàng', 'Cắm trực tiếp dưới bàn. Không cắm nối nhiều ổ chia gây quá tải.'],
+          ['3. Tự ngắt khi gập', 'Rút phích và gập phẳng nắp sau giờ học. Nguồn tự ngắt an toàn.'],
+          ['4. Bảo vệ Aptomat', 'Mỗi cụm 2–4 chỗ có aptomat riêng. Báo quản lý nếu aptomat nhảy.']
+        ];
+
+        ctx.textAlign = 'left';
+        steps.forEach((s, i) => {
+          const y = 135 + i * 116;
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(28, y - 24, 456, 96);
+          ctx.fillStyle = '#0369a1';
+          ctx.font = 'bold 24px "Segoe UI", sans-serif';
+          ctx.fillText(s[0], 44, y + 6);
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '19px "Segoe UI", sans-serif';
+          // simple two-line wrap
+          const words = s[1].split(' ');
+          let line1 = '', line2 = '';
+          words.forEach((w) => {
+            if ((line1 + ' ' + w).length < 40) line1 += (line1 ? ' ' : '') + w;
+            else line2 += (line2 ? ' ' : '') + w;
+          });
+          ctx.fillText(line1, 44, y + 36);
+          if (line2) ctx.fillText(line2, 44, y + 60);
+        });
+
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 504, 632);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeOutletGuideTexture() {
+        const c = document.createElement('canvas');
+        c.width = 768;
+        c.height = 112;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 768, 112);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, 760, 104);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 23px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('HƯỚNG DẪN AN TOÀN · Ổ BẬT IP54 · APTOMAT 10A', 384, 44, 720);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '20px "Segoe UI", sans-serif';
+        ctx.fillText('1. Nhấn bật (Đèn xanh) · 2. Cắm sạc · 3. Ấn phẳng sàn = Tự ngắt', 384, 84, 720);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeLidTopTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#a3b1c2';
+        ctx.fillRect(0, 0, 512, 256);
+        // Brushed aluminum grain
+        for (let y = 0; y < 256; y += 2) {
+          ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.05)';
+          ctx.fillRect(0, y, 512, 1);
+        }
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, 492, 236);
+
+        // Engraved minimal GS25 pop-up markings
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 34px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ 220V · CHỐNG NƯỚC IP54', 256, 110);
+        ctx.font = '24px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText('NHẤN CHỐT ĐỂ BẬT  ·  ẤN XUỐNG ĐỂ TỰ NGẮT', 256, 168);
+
+        // Subtle grip ridges near front edge
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.25)';
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(196, 206 + i * 10, 120, 4);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeElectricalPanelTexture() {
+        const c = document.createElement('canvas');
+        c.width = 384;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 384, 512);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(16, 16, 352, 68);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 24px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ TỦ ĐIỆN CHIA CỤM', 192, 46);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '16px "Segoe UI", sans-serif';
+        ctx.fillText('15 APTOMAT NHÁNH · GIỚI HẠN TẢI', 192, 72);
+
+        const colNames = ['DÃY TRÁI', 'DÃY GIỮA', 'DÃY PHẢI'];
+        const colColors = ['#0ea5e9', '#10b981', '#8b5cf6'];
+        for (let col = 0; col < 3; col++) {
+          const cx = 24 + col * 116;
+          ctx.fillStyle = colColors[col];
+          ctx.fillRect(cx, 102, 104, 28);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 14px "Segoe UI", sans-serif';
+          ctx.fillText(colNames[col], cx + 52, 121);
+
+          for (let k = 0; k < 5; k++) {
+            const by = 142 + k * 66;
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.fillRect(cx, by, 104, 54);
+            ctx.strokeRect(cx, by, 104, 54);
+
+            // Mini breaker switch graphic
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(cx + 12, by + 12, 22, 28);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 14px "Segoe UI", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`CB-${col + 1}.${k + 1}`, cx + 42, by + 26);
+            ctx.fillStyle = '#475569';
+            ctx.font = '12px "Segoe UI", sans-serif';
+            ctx.fillText('4 chỗ · 10A', cx + 42, by + 44);
+          }
+          ctx.textAlign = 'center';
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      const floorTex = makeTileFloorTexture();
+      const woodTex = makeWoodTexture();
+      const boardTex = makeBlackboardTexture();
+      const posterTex = makeSafetyPosterTexture();
+      const outletGuideTex = makeOutletGuideTexture();
+      const lidTopTex = makeLidTopTexture();
+      const elecPanelTex = makeElectricalPanelTexture();
+
+      // ============================================================
+      // 4. SCENE GROUPS
+      // ============================================================
+      const classroomGroup = new THREE.Group();
+      const wallsRootGroup = new THREE.Group();
+      const wallOutletsGroup = new THREE.Group();
+      const extensionCordsGroup = new THREE.Group();
+      const flipOutletsGroup = new THREE.Group();
+      const underDeskGroup = new THREE.Group();
+      const circuitOverlayGroup = new THREE.Group();
+      const minhHighlightGroup = new THREE.Group();
+
+      scene.add(classroomGroup);
+      scene.add(wallsRootGroup);
+      scene.add(wallOutletsGroup);
+      scene.add(extensionCordsGroup);
+      scene.add(flipOutletsGroup);
+      scene.add(underDeskGroup);
+      scene.add(circuitOverlayGroup);
+      scene.add(minhHighlightGroup);
+
+      circuitOverlayGroup.visible = false;
+
+      // Track meshes that can be made translucent in X-Ray mode
+      const xrayTargets = [];
+      const clickables = [];
+      const focusableMeshes = [];
+      const flipOutlets = [];
+      const overloadPulses = [];
+
+      // ============================================================
+      // 5. CLASSROOM SHELL & SMART CUTAWAY WALLS
+      // ============================================================
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.72,
+        metalness: 0.04
+      });
+      const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 14), floorMat);
+      floorMesh.position.set(0, -0.1, 0);
+      floorMesh.receiveShadow = true;
+      classroomGroup.add(floorMesh);
+      focusableMeshes.push(floorMesh);
+
+      // Subtle darker plinth beneath floor
+      const plinthMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(12.36, 0.24, 14.36),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+      );
+      plinthMesh.position.set(0, -0.32, 0);
+      classroomGroup.add(plinthMesh);
+
+      const wallHeight = 3.0;
+      const wallThickness = 0.16;
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+      const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 });
+
+      // Individual wall groups for smart cutaway
+      const wallGroups = {
+        front: new THREE.Group(),
+        back: new THREE.Group(),
+        left: new THREE.Group(),
+        right: new THREE.Group()
+      };
+      Object.values(wallGroups).forEach((g) => wallsRootGroup.add(g));
+
+      // --- FRONT WALL (z = -7) ---
+      const frontWall = new THREE.Mesh(
+        new THREE.BoxGeometry(12 + wallThickness * 2, wallHeight, wallThickness),
+        wallMat
+      );
+      frontWall.position.set(0, wallHeight / 2, -7 - wallThickness / 2);
+      frontWall.receiveShadow = true;
+      wallGroups.front.add(frontWall);
+
+      // Blackboard & wooden frame
+      const boardFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(4.8, 1.48, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 })
+      );
+      boardFrame.position.set(-0.3, 1.68, -6.96);
+      wallGroups.front.add(boardFrame);
+
+      const boardMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.56, 1.32),
+        new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6 })
+      );
+      boardMesh.position.set(-0.3, 1.68, -6.92);
+      wallGroups.front.add(boardMesh);
+
+      // Usage Instruction Poster on front wall (right of blackboard)
+      const posterFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.12, 1.38, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5 })
+      );
+      posterFrame.position.set(3.25, 1.68, -6.97);
+      wallGroups.front.add(posterFrame);
+
+      const posterMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.04, 1.3),
+        new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.45 })
+      );
+      posterMesh.position.set(3.25, 1.68, -6.945);
+      wallGroups.front.add(posterMesh);
+
+      // Podium (always in classroomGroup so it doesn't disappear with front wall)
+      const podium = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 0.16, 0.95),
+        new THREE.MeshStandardMaterial({ map: woodTex, color: 0x9a6332, roughness: 0.72 })
+      );
+      podium.position.set(0, 0.08, -6.48);
+      podium.castShadow = true;
+      podium.receiveShadow = true;
+      classroomGroup.add(podium);
+
+      // Lecturer desk on podium
+      const teacherDesk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 0.74, 0.55),
+        new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb6814c, roughness: 0.65 })
+      );
+      teacherDesk.position.set(-1.55, 0.16 + 0.37, -6.45);
+      teacherDesk.castShadow = true;
+      teacherDesk.receiveShadow = true;
+      classroomGroup.add(teacherDesk);
+
+      // --- BACK WALL (z = +7) ---
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(12 + wallThickness * 2, wallHeight, wallThickness),
+        wallMat
+      );
+      backWall.position.set(0, wallHeight / 2, 7 + wallThickness / 2);
+      backWall.receiveShadow = true;
+      wallGroups.back.add(backWall);
+
+      // --- LEFT WALL (x = -6) with Classroom Windows ---
+      const leftWall = new THREE.Mesh(
+        new THREE.BoxGeometry(wallThickness, wallHeight, 14),
+        wallMat
+      );
+      leftWall.position.set(-6 - wallThickness / 2, wallHeight / 2, 0);
+      leftWall.receiveShadow = true;
+      wallGroups.left.add(leftWall);
+
+      const windowGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x93c5fd,
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.18,
+        roughness: 0.15,
+        metalness: 0.2
+      });
+      const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 });
+      [-4.2, -1.4, 1.4, 4.2].forEach((wz) => {
+        const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.45, 2.0), windowFrameMat);
+        wFrame.position.set(-5.98, 1.82, wz);
+        wallGroups.left.add(wFrame);
+        const wGlass = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.32, 1.86), windowGlassMat);
+        wGlass.position.set(-5.97, 1.82, wz);
+        wallGroups.left.add(wGlass);
+      });
+
+      // --- RIGHT WALL (x = +6) with Door & Electrical Distribution Panel ---
+      const rightWall = new THREE.Mesh(
+        new THREE.BoxGeometry(wallThickness, wallHeight, 14),
+        wallMat
+      );
+      rightWall.position.set(6 + wallThickness / 2, wallHeight / 2, 0);
+      rightWall.receiveShadow = true;
+      wallGroups.right.add(rightWall);
+
+      // Entrance door near front-right
+      const doorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 2.18, 1.05),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.65 })
+      );
+      doorMesh.position.set(5.97, 1.09, -5.85);
+      wallGroups.right.add(doorMesh);
+
+      // Wall Electrical Distribution Panel (Tủ điện chia cụm Aptomat) — placed in classroomGroup so always inspectable!
+      const elecBoxGroup = new THREE.Group();
+      elecBoxGroup.position.set(5.92, 1.45, -4.15);
+      const elecBoxBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.96, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.4 })
+      );
+      elecBoxBody.castShadow = true;
+      elecBoxGroup.add(elecBoxBody);
+
+      const elecFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.66, 0.88),
+        new THREE.MeshStandardMaterial({ map: elecPanelTex, roughness: 0.35 })
+      );
+      elecFace.rotation.y = -Math.PI / 2;
+      elecFace.position.set(-0.082, 0, 0);
+      elecBoxGroup.add(elecFace);
+
+      // Conduit trunk going down from electrical panel to the floor
+      const trunkPipe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.0, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.5 })
+      );
+      trunkPipe.position.set(0.02, -0.96, 0);
+      elecBoxGroup.add(trunkPipe);
+
+      classroomGroup.add(elecBoxGroup);
+      focusableMeshes.push(elecBoxBody);
+
+      // Baseboards
+      const bbFront = new THREE.Mesh(new THREE.BoxGeometry(12, 0.1, 0.02), baseboardMat);
+      bbFront.position.set(0, 0.05, -6.99);
+      wallGroups.front.add(bbFront);
+      const bbBack = bbFront.clone();
+      bbBack.position.set(0, 0.05, 6.99);
+      wallGroups.back.add(bbBack);
+
+      // ============================================================
+      // 6. SHARED MATERIALS & GEOMETRIES
+      // ============================================================
+      const deskTopMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        color: 0xe3c396,
+        roughness: 0.58,
+        transparent: true,
+        opacity: 1
+      });
+      const deskSeamMat = new THREE.MeshStandardMaterial({
+        color: 0x8c6239,
+        roughness: 0.8,
+        transparent: true,
+        opacity: 1
+      });
+      const metalLegMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.42,
+        metalness: 0.62,
+        transparent: true,
+        opacity: 1
+      });
+      const chairBlueMat = new THREE.MeshStandardMaterial({
+        color: 0x2563eb,
+        roughness: 0.48,
+        transparent: true,
+        opacity: 1
+      });
+      const chairMinhMat = new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9,
+        roughness: 0.4,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 1
+      });
+      const laptopBodyMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.35,
+        metalness: 0.45,
+        transparent: true,
+        opacity: 1
+      });
+      const laptopScreenMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.25,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 1
+      });
+
+      xrayTargets.push(deskTopMat, deskSeamMat, metalLegMat, chairBlueMat, chairMinhMat, laptopBodyMat, laptopScreenMat);
+
+      // Outlet materials
+      const frameDarkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.72 });
+      const gasketRubberMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.92, metalness: 0.05 });
+      const recessCavityMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+      const plateMetalMat = new THREE.MeshStandardMaterial({
+        map: lidTopTex,
+        color: 0xe2e8f0,
+        roughness: 0.36,
+        metalness: 0.58
+      });
+      const plateSideMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.6 });
+      const guideDecalMat = new THREE.MeshStandardMaterial({ map: outletGuideTex, roughness: 0.45 });
+      const socketWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+      const holeBlackMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85 });
+      const usbCyanMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      const breakerSwitchMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+      const orangeStripMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.42 });
+      const kneeWarnMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const neatCordMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+      const plugHeadMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+
+      // Shared geometries for desks / chairs / laptops
+      const geoTableTop = new THREE.BoxGeometry(2.2, 0.04, 0.6);
+      const geoSeam = new THREE.BoxGeometry(0.014, 0.042, 0.602);
+      const geoDeskLeg = new THREE.BoxGeometry(0.04, 0.71, 0.04);
+      const geoDeskBar = new THREE.BoxGeometry(0.03, 0.03, 0.5);
+      const geoSeat = new THREE.BoxGeometry(0.42, 0.035, 0.4);
+      const geoBack = new THREE.BoxGeometry(0.42, 0.36, 0.035);
+      const geoPost = new THREE.BoxGeometry(0.025, 0.22, 0.025);
+      const geoChairLeg = new THREE.BoxGeometry(0.028, 0.44, 0.028);
+      const geoLapBase = new THREE.BoxGeometry(0.34, 0.015, 0.24);
+      const geoLapLid = new THREE.BoxGeometry(0.34, 0.23, 0.01);
+      const geoLapScreen = new THREE.PlaneGeometry(0.31, 0.2);
+
+      // Shared outlet geometries (GS25-style solid pop-up block — no separate flapping lid)
+      const geoOuterFrame = new THREE.BoxGeometry(0.49, 0.008, 0.27);
+      const geoGasket = new THREE.BoxGeometry(0.455, 0.010, 0.235);
+      const geoCavity = new THREE.BoxGeometry(0.43, 0.011, 0.212);
+      const geoLatchBtn = new THREE.BoxGeometry(0.075, 0.012, 0.018);
+
+      // Solid GS25 wedge prism geometry (hinge at z=0, top flush along +Z to 0.205, front face chord down to (z=0.1262, y=-0.1615))
+      const wedgeShape = new THREE.Shape();
+      wedgeShape.moveTo(0, 0);
+      wedgeShape.lineTo(0.205, 0);
+      wedgeShape.lineTo(0.1262, -0.1615);
+      wedgeShape.closePath();
+      const geoWedgeBody = new THREE.ExtrudeGeometry(wedgeShape, { depth: 0.42, bevelEnabled: false });
+      geoWedgeBody.translate(0, 0, -0.21);
+      geoWedgeBody.rotateY(-Math.PI / 2);
+
+      const geoWedgeTopPlate = new THREE.BoxGeometry(0.422, 0.004, 0.205);
+      const geoFrontFacePlate = new THREE.BoxGeometry(0.414, 0.172, 0.008);
+      const geoGuideStrip = new THREE.PlaneGeometry(0.39, 0.044);
+
+      // Vertical pop-up block geometry (Mode B)
+      const geoTowerBody = new THREE.BoxGeometry(0.42, 0.175, 0.205);
+
+      // Faceplate components (laid out in XY facing +Z)
+      const geoSocketInsert = new THREE.BoxGeometry(0.068, 0.068, 0.012);
+      const geoPinHole = new THREE.BoxGeometry(0.010, 0.022, 0.016);
+      const geoGroundHole = new THREE.BoxGeometry(0.012, 0.010, 0.016);
+      const geoUsbHousing = new THREE.BoxGeometry(0.036, 0.048, 0.012);
+      const geoUsbSlot = new THREE.BoxGeometry(0.018, 0.008, 0.016);
+      const geoBreakerBody = new THREE.BoxGeometry(0.042, 0.062, 0.014);
+      const geoBreakerToggle = new THREE.BoxGeometry(0.022, 0.020, 0.024);
+      const geoLedBulb = new THREE.SphereGeometry(0.009, 10, 10);
+
+      const faceplateDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.25 });
+      const wedgeChassisMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.65 });
+      const latchSilverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.75 });
+
+      // ============================================================
+      // 7. CLASSROOM GRID (3 columns x 10 rows = 30 double desks, 60 seats)
+      // ============================================================
+      const colXs = [-3.6, 0, 3.6];
+      const rowZs = [];
+      for (let i = 0; i < 10; i++) {
+        rowZs.push(-4.9 + i * 1.2);
+      }
+
+      // Persona Minh sits in Middle Column (c = 1), Row 4 (r = 3), left seat (-0.55)
+      const MINH_COL = 1;
+      const MINH_ROW = 3;
+      const minhDeskPos = new THREE.Vector3(colXs[MINH_COL], 0, rowZs[MINH_ROW]);
+
+      // Realistic GS25 pop-up floor outlet scale (~27cm x 15cm bezel, ~9cm open height)
+      const OUTLET_SCALE = 0.55;
+
+      // Helper to build a neat vertical charger cord from laptop down into the realistic-size GS25 pop-up sockets
+      function createNeatLaptopCord(sideSign) {
+        const startX = sideSign * 0.55;
+        const socketX = (sideSign < 0 ? -0.135 : 0.045) * OUTLET_SCALE;
+        const p0 = new THREE.Vector3(startX, 0.755, 0.02);
+        const p1 = new THREE.Vector3(startX * 0.80, 0.70, -0.14);
+        const p2 = new THREE.Vector3(sideSign * 0.24, 0.30, 0.10);
+        const p3 = new THREE.Vector3(socketX + sideSign * 0.02, 0.075, 0.095);
+        const p4 = new THREE.Vector3(socketX, 0.043, 0.042);
+
+        const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3, p4]);
+        const cordGroup = new THREE.Group();
+        const cordMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0065, 6, false), neatCordMat);
+        cordGroup.add(cordMesh);
+
+        const plug = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.028), plugHeadMat);
+        plug.position.copy(p4);
+        plug.rotation.x = -0.45;
+        cordGroup.add(plug);
+        return cordGroup;
+      }
+
+      // Build detailed GS25-style solid pop-up floor outlet at (x, z)
+      function createFlipOutlet(x, z, colIdx, rowIdx) {
+        const outletGroup = new THREE.Group();
+        outletGroup.position.set(x, 0, z);
+
+        // Realistic-scale container for the outlet hardware itself
+        const unitGroup = new THREE.Group();
+        unitGroup.scale.setScalar(OUTLET_SCALE);
+        outletGroup.add(unitGroup);
+
+        const colLetter = ['A', 'B', 'C'][colIdx];
+        const clusterNum = Math.floor(rowIdx / 2) + 1;
+        const labelCode = `Cụm ${colLetter}${clusterNum} · Bàn ${rowIdx + 1}`;
+
+        // Outer recessed brushed aluminum bezel (flush on floor)
+        const frameMesh = new THREE.Mesh(geoOuterFrame, frameDarkMat);
+        frameMesh.position.set(0, 0.001, 0);
+        frameMesh.receiveShadow = true;
+        unitGroup.add(frameMesh);
+
+        // Dark silicone waterproof sealing gasket ring
+        const gasketMesh = new THREE.Mesh(geoGasket, gasketRubberMat);
+        gasketMesh.position.set(0, 0.0015, 0);
+        unitGroup.add(gasketMesh);
+
+        // Dark recessed slot opening
+        const cavityMesh = new THREE.Mesh(geoCavity, recessCavityMat);
+        cavityMesh.position.set(0, 0.002, 0);
+        unitGroup.add(cavityMesh);
+
+        // Push-to-open release latch button on front edge of bezel (GS25 signature button)
+        const latchMesh = new THREE.Mesh(geoLatchBtn, latchSilverMat);
+        latchMesh.position.set(0, 0.004, 0.118);
+        unitGroup.add(latchMesh);
+
+        // Invisible slightly larger click hitbox so the compact realistic outlet is easy to tap from afar
+        const hitBoxMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.24, 0.44),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitBoxMesh.position.set(0, 0.06, 0);
+        unitGroup.add(hitBoxMesh);
+
+        // Per-outlet LED material (unique per outlet: glows emerald green when popped up, dark when closed!)
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          roughness: 0.3
+        });
+
+        // Build a complete front socket faceplate (XY plane facing +Z) used on both Mode A wedge & Mode B tower
+        function buildFrontSocketFaceplate() {
+          const panel = new THREE.Group();
+
+          const backPlate = new THREE.Mesh(geoFrontFacePlate, faceplateDarkMat);
+          panel.add(backPlate);
+
+          // Top instruction strip directly integrated into the socket faceplate
+          const guideStrip = new THREE.Mesh(geoGuideStrip, guideDecalMat);
+          guideStrip.position.set(0, 0.056, 0.005);
+          panel.add(guideStrip);
+
+          // 3 Universal AC 3-pin sockets
+          [-0.135, -0.045, 0.045].forEach((sx) => {
+            const insert = new THREE.Mesh(geoSocketInsert, socketWhiteMat);
+            insert.position.set(sx, -0.022, 0.004);
+            panel.add(insert);
+
+            const h1 = new THREE.Mesh(geoPinHole, holeBlackMat);
+            h1.position.set(sx - 0.015, -0.016, 0.006);
+            panel.add(h1);
+            const h2 = new THREE.Mesh(geoPinHole, holeBlackMat);
+            h2.position.set(sx + 0.015, -0.016, 0.006);
+            panel.add(h2);
+            const hg = new THREE.Mesh(geoGroundHole, holeBlackMat);
+            hg.position.set(sx, -0.038, 0.006);
+            panel.add(hg);
+          });
+
+          // USB-A + USB-C module
+          const usbBox = new THREE.Mesh(geoUsbHousing, socketWhiteMat);
+          usbBox.position.set(0.114, -0.012, 0.004);
+          panel.add(usbBox);
+          const usb1 = new THREE.Mesh(geoUsbSlot, usbCyanMat);
+          usb1.position.set(0.114, -0.002, 0.006);
+          panel.add(usb1);
+          const usb2 = new THREE.Mesh(geoUsbSlot, usbCyanMat);
+          usb2.position.set(0.114, -0.022, 0.006);
+          panel.add(usb2);
+
+          // Auto power-cutoff indicator LED right below USB
+          const led = new THREE.Mesh(geoLedBulb, ledMat);
+          led.position.set(0.114, -0.052, 0.008);
+          panel.add(led);
+
+          // Mini Aptomat (MCB 10A breaker switch) on right side
+          const cbBody = new THREE.Mesh(geoBreakerBody, socketWhiteMat);
+          cbBody.position.set(0.166, -0.022, 0.005);
+          panel.add(cbBody);
+          const cbToggle = new THREE.Mesh(geoBreakerToggle, breakerSwitchMat);
+          cbToggle.position.set(0.166, -0.016, 0.010);
+          panel.add(cbToggle);
+
+          return panel;
+        }
+
+        const topPlateMaterials = [
+          plateSideMat, plateSideMat,
+          plateMetalMat, // +Y flush waterproof brushed aluminum top face
+          plateSideMat,
+          plateSideMat, plateSideMat
+        ];
+
+        // --- MODE A: Authentic GS25 Solid Tilt-Up Wedge Block (pivots 52° around back edge, NO flapping lid!) ---
+        const modeAGroup = new THREE.Group();
+
+        const wedgePivotA = new THREE.Group();
+        wedgePivotA.position.set(0, 0.007, -0.1025);
+
+        // Solid metallic wedge housing (enclosed triangular prism)
+        const wedgeBodyMesh = new THREE.Mesh(geoWedgeBody, wedgeChassisMat);
+        wedgeBodyMesh.castShadow = true;
+        wedgeBodyMesh.receiveShadow = true;
+        wedgePivotA.add(wedgeBodyMesh);
+
+        // Brushed aluminum top face (lies 100% flush with floor bezel when closed)
+        const wedgeTopMesh = new THREE.Mesh(geoWedgeTopPlate, topPlateMaterials);
+        wedgeTopMesh.position.set(0, 0.001, 0.1025);
+        wedgeTopMesh.castShadow = true;
+        wedgeTopMesh.receiveShadow = true;
+        wedgePivotA.add(wedgeTopMesh);
+
+        // Front angled socket faceplate integrated directly onto the front chord of the wedge
+        const frontPanelA = buildFrontSocketFaceplate();
+        frontPanelA.position.set(0, -0.0808, 0.1656);
+        frontPanelA.rotation.x = (26 * Math.PI) / 180;
+        wedgePivotA.add(frontPanelA);
+
+        modeAGroup.add(wedgePivotA);
+        unitGroup.add(modeAGroup);
+
+        // --- MODE B: Vertical Pop-Up Block (solid block glides straight up from floor, NO flapping lid!) ---
+        const modeBGroup = new THREE.Group();
+        modeBGroup.visible = false;
+
+        const towerPivotB = new THREE.Group();
+        towerPivotB.position.set(0, -0.082, 0); // closed: top of 0.175m block sits flush at y = +0.0055
+
+        const towerBodyMesh = new THREE.Mesh(geoTowerBody, wedgeChassisMat);
+        towerBodyMesh.castShadow = true;
+        towerBodyMesh.receiveShadow = true;
+        towerPivotB.add(towerBodyMesh);
+
+        const towerTopMesh = new THREE.Mesh(geoWedgeTopPlate, topPlateMaterials);
+        towerTopMesh.position.set(0, 0.089, 0);
+        towerTopMesh.castShadow = true;
+        towerTopMesh.receiveShadow = true;
+        towerPivotB.add(towerTopMesh);
+
+        const frontPanelB = buildFrontSocketFaceplate();
+        frontPanelB.position.set(0, 0.0, 0.103);
+        towerPivotB.add(frontPanelB);
+
+        modeBGroup.add(towerPivotB);
+        unitGroup.add(modeBGroup);
+
+        // Neat downward laptop cords (world scale, visible when outlet is open AND sample cords enabled)
+        const cordsContainer = new THREE.Group();
+        const leftCord = createNeatLaptopCord(-1);
+        const rightCord = createNeatLaptopCord(1);
+        cordsContainer.add(leftCord);
+        cordsContainer.add(rightCord);
+        cordsContainer.visible = false;
+        outletGroup.add(cordsContainer);
+
+        // Hover highlight ring (scaled with unitGroup)
+        const hoverRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.28, 0.325, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        hoverRing.rotation.x = -Math.PI / 2;
+        hoverRing.position.set(0, 0.006, 0);
+        hoverRing.visible = false;
+        unitGroup.add(hoverRing);
+
+        flipOutletsGroup.add(outletGroup);
+
+        const outletState = {
+          code: labelCode,
+          colIdx,
+          rowIdx,
+          isMinhDesk: colIdx === MINH_COL && rowIdx === MINH_ROW,
+          worldPos: new THREE.Vector3(x, 0.045, z),
+          group: outletGroup,
+          modeAGroup,
+          modeBGroup,
+          wedgePivotA,
+          towerPivotB,
+          ledMat,
+          cordsContainer,
+          leftCord,
+          rightCord,
+          hoverRing,
+          isOpen: false,
+          forceCordVisible: null,
+          currWedgeAngleA: 0,
+          currTowerYB: -0.082
+        };
+
+        // Clicking an outlet from afar smoothly flies right into it & pops it open; clicking while already close toggles open/close!
+        const clickHandler = function () {
+          const isFocusedOnThis =
+            focusedOutlet === outletState &&
+            desiredRadius < 0.72 &&
+            desiredTarget.distanceTo(outletState.worldPos) < 0.25;
+
+          if (isFocusedOnThis) {
+            outletState.isOpen = !outletState.isOpen;
+          } else {
+            focusOnOutlet(outletState, true);
+          }
+        };
+
+        // Attach clickable metadata to main interactive meshes (including enlarged invisible hitbox for easy picking)
+        const interactiveMeshes = [hitBoxMesh, frameMesh, gasketMesh, latchMesh, wedgeBodyMesh, wedgeTopMesh, towerBodyMesh, towerTopMesh];
+        interactiveMeshes.forEach((m) => {
+          m.userData.outletState = outletState;
+          m.onClick = clickHandler;
+          clickables.push(m);
+          if (m !== hitBoxMesh) focusableMeshes.push(m);
+        });
+
+        flipOutlets.push(outletState);
+        return outletState;
+      }
+
+      // Build all 30 desks, 60 chairs, 60 laptops, 30 floor outlets, 30 under-desk strips
+      let minhOutletState = null;
+
+      for (let c = 0; c < colXs.length; c++) {
+        const dx = colXs[c];
+        for (let r = 0; r < rowZs.length; r++) {
+          const dz = rowZs[r];
+          const isMinhDesk = c === MINH_COL && r === MINH_ROW;
+
+          // --- DOUBLE DESK ---
+          const deskGroup = new THREE.Group();
+          deskGroup.position.set(dx, 0, dz);
+
+          const tableTop = new THREE.Mesh(geoTableTop, deskTopMat);
+          tableTop.position.set(0, 0.73, 0);
+          tableTop.castShadow = true;
+          tableTop.receiveShadow = true;
+          deskGroup.add(tableTop);
+          focusableMeshes.push(tableTop);
+
+          const seamLine = new THREE.Mesh(geoSeam, deskSeamMat);
+          seamLine.position.set(0, 0.73, 0);
+          deskGroup.add(seamLine);
+
+          const legOffsets = [
+            [-1.04, -0.25],
+            [1.04, -0.25],
+            [-1.04, 0.25],
+            [1.04, 0.25]
+          ];
+          for (let l = 0; l < legOffsets.length; l++) {
+            const leg = new THREE.Mesh(geoDeskLeg, metalLegMat);
+            leg.position.set(legOffsets[l][0], 0.355, legOffsets[l][1]);
+            leg.castShadow = true;
+            leg.receiveShadow = true;
+            deskGroup.add(leg);
+          }
+
+          [-1.04, 1.04].forEach((sideX) => {
+            const bar = new THREE.Mesh(geoDeskBar, metalLegMat);
+            bar.position.set(sideX, 0.16, 0);
+            bar.castShadow = true;
+            deskGroup.add(bar);
+          });
+
+          classroomGroup.add(deskGroup);
+
+          // --- 2 CHAIRS & 2 LAPTOPS ---
+          const seatOffsets = [-0.55, 0.55];
+          for (let s = 0; s < seatOffsets.length; s++) {
+            const sx = dx + seatOffsets[s];
+            const cz = dz + 0.58;
+            const isMinhSeat = isMinhDesk && s === 0;
+            const cMat = isMinhSeat ? chairMinhMat : chairBlueMat;
+
+            const chairGroup = new THREE.Group();
+            chairGroup.position.set(sx, 0, cz);
+
+            const seatMesh = new THREE.Mesh(geoSeat, cMat);
+            seatMesh.position.set(0, 0.44, 0);
+            seatMesh.castShadow = true;
+            seatMesh.receiveShadow = true;
+            chairGroup.add(seatMesh);
+
+            const backMesh = new THREE.Mesh(geoBack, cMat);
+            backMesh.position.set(0, 0.65, 0.185);
+            backMesh.castShadow = true;
+            backMesh.receiveShadow = true;
+            chairGroup.add(backMesh);
+
+            [-0.14, 0.14].forEach((bx) => {
+              const post = new THREE.Mesh(geoPost, metalLegMat);
+              post.position.set(bx, 0.54, 0.185);
+              chairGroup.add(post);
+            });
+
+            const chairLegs = [
+              [-0.18, -0.17],
+              [0.18, -0.17],
+              [-0.18, 0.17],
+              [0.18, 0.17]
+            ];
+            for (let cl = 0; cl < chairLegs.length; cl++) {
+              const cLeg = new THREE.Mesh(geoChairLeg, metalLegMat);
+              cLeg.position.set(chairLegs[cl][0], 0.22, chairLegs[cl][1]);
+              cLeg.castShadow = true;
+              chairGroup.add(cLeg);
+            }
+            classroomGroup.add(chairGroup);
+
+            // Laptop
+            const laptopGroup = new THREE.Group();
+            laptopGroup.position.set(sx, 0.75, dz + 0.02);
+
+            const baseMesh = new THREE.Mesh(geoLapBase, laptopBodyMat);
+            baseMesh.position.set(0, 0.0075, 0);
+            baseMesh.castShadow = true;
+            laptopGroup.add(baseMesh);
+
+            const screenPivot = new THREE.Group();
+            screenPivot.position.set(0, 0.015, -0.115);
+            screenPivot.rotation.x = -0.32;
+
+            const lidMesh = new THREE.Mesh(geoLapLid, laptopBodyMat);
+            lidMesh.position.set(0, 0.115, 0);
+            lidMesh.castShadow = true;
+            screenPivot.add(lidMesh);
+
+            const displayMesh = new THREE.Mesh(geoLapScreen, laptopScreenMat);
+            displayMesh.position.set(0, 0.115, 0.006);
+            screenPivot.add(displayMesh);
+
+            laptopGroup.add(screenPivot);
+            classroomGroup.add(laptopGroup);
+          }
+
+          // --- FLOOR POP-UP OUTLET ---
+          const st = createFlipOutlet(dx, dz, c, r);
+          if (isMinhDesk) minhOutletState = st;
+
+          // --- UNDER-DESK POWER STRIP (Backup Mode — realistic compact 28cm strip) ---
+          const stripGroup = new THREE.Group();
+          stripGroup.position.set(dx, 0.684, dz + 0.25);
+
+          const stripBody = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.042, 0.062), orangeStripMat);
+          stripBody.castShadow = true;
+          stripGroup.add(stripBody);
+          focusableMeshes.push(stripBody);
+
+          // 3 sockets on the under-desk strip
+          [-0.082, 0, 0.082].forEach((ox) => {
+            const soc = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.026, 0.066), socketWhiteMat);
+            soc.position.set(ox, 0, 0);
+            stripGroup.add(soc);
+          });
+
+          // Hanging plugs protruding down under the desk (demonstrating collision risk)
+          [-0.082, 0.082].forEach((ox) => {
+            const hangingPlug = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.048, 0.032), plugHeadMat);
+            hangingPlug.position.set(ox, -0.036, 0.022);
+            stripGroup.add(hangingPlug);
+          });
+
+          // Subtle knee-collision clearance highlight on middle row desks
+          if (c === MINH_COL && (r === MINH_ROW || r === MINH_ROW + 1)) {
+            const warnZone = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.18), kneeWarnMat);
+            warnZone.position.set(0, -0.08, 0.06);
+            stripGroup.add(warnZone);
+          }
+
+          underDeskGroup.add(stripGroup);
+        }
+      }
+
+      // Persona Minh subtle beacon / nameplate floating above Minh's seat
+      function makeMinhBadgeSprite() {
+        const c = document.createElement('canvas');
+        c.width = 320;
+        c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 304, 72, 16);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Vị trí của Minh', 160, 40);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '17px "Segoe UI", sans-serif';
+        ctx.fillText('SV năm 3 · Ngồi dãy giữa', 160, 66);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const spr = new THREE.Sprite(mat);
+        spr.scale.set(1.25, 0.375, 1);
+        return spr;
+      }
+      const minhSprite = makeMinhBadgeSprite();
+      minhSprite.position.set(minhDeskPos.x - 0.55, 1.38, minhDeskPos.z + 0.55);
+      minhHighlightGroup.add(minhSprite);
+
+      // ============================================================
+      // 8. WALL OUTLETS (Always visible)
+      // ============================================================
+      const outletPlateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      const wallOutletConfigs = [
+        { x: -5.98, z: -2.5, rotY: Math.PI / 2 },
+        { x: -5.98, z: 2.3, rotY: Math.PI / 2 },
+        { x: 5.98, z: -2.5, rotY: -Math.PI / 2 },
+        { x: 5.98, z: 2.3, rotY: -Math.PI / 2 }
+      ];
+
+      const wallOutletY = 0.45;
+      wallOutletConfigs.forEach((cfg) => {
+        const outlet = new THREE.Group();
+        outlet.position.set(cfg.x, wallOutletY, cfg.z);
+        outlet.rotation.y = cfg.rotY;
+
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.02), outletPlateMat);
+        outlet.add(plate);
+        [-0.045, 0.045].forEach((hy) => {
+          const hole = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.032, 0.025), holeBlackMat);
+          hole.position.set(0, hy, 0.002);
+          outlet.add(hole);
+        });
+
+        wallOutletsGroup.add(outlet);
+      });
+
+      // ============================================================
+      // 9. CURRENT STATE: EXTENSION CORDS + OVERLOAD & TRIP HAZARDS
+      // ============================================================
+      const redCordMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.42 });
+      const darkCordMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+      const stripBoxMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      const warnGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide
+      });
+      const tripRingMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+
+      // Connect 4 wall outlets across aisles to overloaded shared personal strips in the middle row
+      const cordRoutes = [
+        { wallIdx: 0, targetRow: 2, side: -1 },
+        { wallIdx: 1, targetRow: 6, side: -1 },
+        { wallIdx: 2, targetRow: 3, side: 1 }, // right across Minh's aisle!
+        { wallIdx: 3, targetRow: 7, side: 1 }
+      ];
+
+      cordRoutes.forEach((rt) => {
+        const cfg = wallOutletConfigs[rt.wallIdx];
+        const isLeft = cfg.x < 0;
+        const tz = rowZs[rt.targetRow];
+
+        const p1 = new THREE.Vector3(cfg.x, wallOutletY, cfg.z);
+        const p2 = new THREE.Vector3(isLeft ? -5.1 : 5.1, 0.024, cfg.z);
+        const p3 = new THREE.Vector3(isLeft ? -2.2 : 2.2, 0.024, (cfg.z + tz) * 0.5 + 0.25);
+        const p4 = new THREE.Vector3(isLeft ? -1.4 : 1.4, 0.024, tz + 0.35);
+        const p5 = new THREE.Vector3(isLeft ? -0.45 : 0.45, 0.03, tz + 0.32);
+
+        const curve = new THREE.CatmullRomCurve3([p1, p2, p3, p4, p5], false, 'catmullrom', 0.25);
+        const cordMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.022, 8, false), redCordMat);
+        cordMesh.castShadow = true;
+        extensionCordsGroup.add(cordMesh);
+
+        // Personal multi-outlet extension strip on the floor in the middle row
+        const extStrip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.042, 0.095), stripBoxMat);
+        extStrip.position.set(p5.x, 0.021, p5.z);
+        extStrip.rotation.y = isLeft ? 0.25 : -0.25;
+        extStrip.castShadow = true;
+        extensionCordsGroup.add(extStrip);
+
+        // 4 messy laptop chargers from adjacent middle-row students all crammed into this single strip!
+        const neighborOffsets = [
+          { dx: -0.55, dz: 0.02 },
+          { dx: 0.55, dz: 0.02 },
+          { dx: -0.55, dz: 1.22 },
+          { dx: 0.55, dz: -1.18 }
+        ];
+        neighborOffsets.forEach((off, idx) => {
+          const lapZ = tz + off.dz;
+          if (lapZ < -5.2 || lapZ > 6.2) return;
+          const cCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(p5.x + (idx - 1.5) * 0.05, 0.045, p5.z),
+            new THREE.Vector3((p5.x + off.dx) * 0.5, 0.25, (p5.z + lapZ) * 0.5),
+            new THREE.Vector3(off.dx, 0.75, lapZ)
+          ]);
+          const subCord = new THREE.Mesh(new THREE.TubeGeometry(cCurve, 20, 0.008, 6, false), darkCordMat);
+          extensionCordsGroup.add(subCord);
+        });
+
+        // Pulsing Overload / Heat warning sphere at wall outlet & shared extension strip
+        const pulseStrip = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.28, 24), warnGlowMat.clone());
+        pulseStrip.rotation.x = -Math.PI / 2;
+        pulseStrip.position.set(p5.x, 0.012, p5.z);
+        extensionCordsGroup.add(pulseStrip);
+        overloadPulses.push({ mesh: pulseStrip, phase: rt.wallIdx * 1.4 });
+
+        const pulseWall = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), warnGlowMat.clone());
+        pulseWall.position.set(cfg.x + (isLeft ? 0.05 : -0.05), wallOutletY, cfg.z);
+        extensionCordsGroup.add(pulseWall);
+        overloadPulses.push({ mesh: pulseWall, phase: rt.wallIdx * 1.4 + 0.7 });
+
+        // Trip-hazard warning ring right in the aisle
+        const aislePoint = curve.getPoint(0.62);
+        const tripRing = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 20), tripRingMat.clone());
+        tripRing.rotation.x = -Math.PI / 2;
+        tripRing.position.set(aislePoint.x, 0.011, aislePoint.z);
+        extensionCordsGroup.add(tripRing);
+        overloadPulses.push({ mesh: tripRing, phase: rt.wallIdx * 1.4 + 2.1 });
+      });
+
+      // ============================================================
+      // 10. CIRCUIT CLUSTER OVERLAY (2 desks = 4 seats / aptomat cluster)
+      // ============================================================
+      const clusterColors = [0x0ea5e9, 0x10b981, 0x8b5cf6];
+      const trunkZ = -4.15;
+
+      // Main bus conduit running from electrical panel across front of classroom
+      const mainBusMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 });
+      const mainBus = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.016, 0.06), mainBusMat);
+      mainBus.position.set(1.1, 0.012, trunkZ);
+      circuitOverlayGroup.add(mainBus);
+
+      for (let c = 0; c < colXs.length; c++) {
+        const cx = colXs[c];
+        const colMat = new THREE.MeshBasicMaterial({ color: clusterColors[c], transparent: true, opacity: 0.82 });
+        const zoneMat = new THREE.MeshBasicMaterial({
+          color: clusterColors[c],
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+
+        // Vertical feeder conduit running along each column under the desks
+        const colFeeder = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.014, 11.0), colMat);
+        colFeeder.position.set(cx, 0.010, 0.5);
+        circuitOverlayGroup.add(colFeeder);
+
+        // 5 clusters per column (each cluster = 2 double desks = 4 seats, 1 dedicated Aptomat)
+        for (let k = 0; k < 5; k++) {
+          const z1 = rowZs[k * 2];
+          const z2 = rowZs[k * 2 + 1];
+          const zMid = (z1 + z2) * 0.5;
+
+          const zonePlane = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 2.28), zoneMat);
+          zonePlane.rotation.x = -Math.PI / 2;
+          zonePlane.position.set(cx, 0.006, zMid + 0.15);
+          circuitOverlayGroup.add(zonePlane);
+
+          // Cluster outline border
+          const edges = new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.38, 2.28));
+          const border = new THREE.LineSegments(
+            edges,
+            new THREE.LineBasicMaterial({ color: clusterColors[c], transparent: true, opacity: 0.75 })
+          );
+          border.rotation.x = -Math.PI / 2;
+          border.position.set(cx, 0.008, zMid + 0.15);
+          circuitOverlayGroup.add(border);
+        }
+      }
+
+      // ============================================================
+      // 11. UI STATE & MODE SWITCHING
+      // ============================================================
+      let currentMode = 'current'; // 'current' | 'flip' | 'underdesk'
+      let currentFoldStyle = 'A';  // 'A' | 'B'
+      let wallMode = 'auto';       // 'auto' | 'show' | 'hide'
+      let xrayEnabled = false;
+      let sampleCordsEnabled = true;
+      let circuitVisible = false;
+
+      const btnCurrent = document.getElementById('btn-mode-current');
+      const btnFlip = document.getElementById('btn-mode-flip');
+      const btnUnderDesk = document.getElementById('btn-mode-underdesk');
+      const flipControls = document.getElementById('flip-controls');
+      const btnFoldA = document.getElementById('btn-fold-a');
+      const btnFoldB = document.getElementById('btn-fold-b');
+      const btnOpenAll = document.getElementById('btn-open-all');
+      const btnCloseAll = document.getElementById('btn-close-all');
+      const btnPlugToggle = document.getElementById('btn-plug-toggle');
+      const btnDemoSeq = document.getElementById('btn-demo-seq');
+      const btnWalls = document.getElementById('btn-walls');
+      const btnXray = document.getElementById('btn-xray');
+      const btnCircuit = document.getElementById('btn-circuit');
+      const btnDtDoc = document.getElementById('btn-dt-doc');
+      const btnHideUi = document.getElementById('btn-hide-ui');
+      const btnRestoreUi = document.getElementById('restore-ui-btn');
+      const btnToggleInfo = document.getElementById('btn-toggle-info');
+      const infoHeader = document.getElementById('info-header');
+      const infoBody = document.getElementById('info-body');
+      const infoTitle = document.getElementById('info-title');
+      const infoPill = document.getElementById('info-pill');
+      const infoDesc = document.getElementById('info-desc');
+      const infoSub = document.getElementById('info-sub');
+      const modalBackdrop = document.getElementById('dt-modal-backdrop');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+
+      function updateModeUI() {
+        btnCurrent.classList.toggle('active-danger', currentMode === 'current');
+        btnFlip.classList.toggle('active', currentMode === 'flip');
+        btnUnderDesk.classList.toggle('active-amber', currentMode === 'underdesk');
+
+        extensionCordsGroup.visible = currentMode === 'current';
+        flipOutletsGroup.visible = currentMode === 'flip';
+        underDeskGroup.visible = currentMode === 'underdesk';
+        wallOutletsGroup.visible = true;
+
+        flipControls.classList.toggle('visible', currentMode === 'flip');
+
+        if (currentMode === 'current') {
+          infoTitle.textContent = '1. Hiện trạng — Thiếu ổ & vướng dây nối dài';
+          infoTitle.style.color = '#f87171';
+          infoPill.textContent = '4 ổ tường · Dây vắt lối đi · Nguy cơ quá tải';
+          infoDesc.textContent =
+            'Chỉ có 4 ổ trên hai tường biên. Sinh viên ngồi dãy giữa (như Minh) phải mang ổ riêng hoặc kéo dây nối dài vắt qua lối đi, gây vướng chân và dễ nóng ổ / nhảy cầu dao khi cắm chung nhiều thiết bị.';
+          infoSub.style.display = 'none';
+        } else if (currentMode === 'flip') {
+          infoTitle.textContent = '2. Ổ bật nguyên khối kiểu GS25 (Phương án chọn)';
+          infoTitle.style.color = '#38bdf8';
+          infoPill.textContent = '30 ổ bật âm sàn · 15 cụm Aptomat · Chống nước & Tự ngắt';
+          infoDesc.textContent =
+            'Ổ cắm gập/bật nguyên khối giống ổ ở GS25 (không có nắp rời lật mở): nhấn chốt để cả khối ổ bật nghiêng lên từ sàn (3 ổ AC + USB + Aptomat + đèn LED xanh + hướng dẫn), ấn phẳng xuống sàn để đóng kín chống nước và tự ngắt nguồn.';
+          infoSub.style.display = 'block';
+          infoSub.textContent =
+            currentFoldStyle === 'A'
+              ? 'Kiểu A (GS25 chuẩn): Nhấn chốt để cả khối nêm nguyên khối bật nghiêng 52° hướng về sinh viên; ấn xuống là phẳng khít mặt sàn.'
+              : 'Kiểu B (Khối trồi đứng): Cả khối ổ cắm nguyên khối trồi thẳng đứng từ mặt sàn lên khi nhấn và thu phẳng hoàn toàn khi ấn xuống.';
+        } else {
+          infoTitle.textContent = '3. Ổ gắn dưới gầm bàn (Phương án dự phòng)';
+          infoTitle.style.color = '#fbbf24';
+          infoPill.textContent = 'Rẻ, dễ lắp · Không gập gọn · Dễ va chạm';
+          infoDesc.textContent =
+            'Thanh ổ cố định dưới mép trước mỗi bàn đôi — chi phí thi công thấp hơn ổ âm sàn, nhưng phích cắm lộ ra dưới gầm (vùng cam) nên không gập gọn được và dễ va chạm chân/đầu gối.';
+          infoSub.style.display = 'none';
+        }
+      }
+
+      function setFoldStyle(style) {
+        currentFoldStyle = style;
+        btnFoldA.classList.toggle('sub-active', style === 'A');
+        btnFoldB.classList.toggle('sub-active', style === 'B');
+        flipOutlets.forEach((o) => {
+          o.modeAGroup.visible = style === 'A';
+          o.modeBGroup.visible = style === 'B';
+        });
+        updateModeUI();
+      }
+
+      btnCurrent.addEventListener('click', () => {
+        stopDemo();
+        currentMode = 'current';
+        updateModeUI();
+      });
+
+      btnFlip.addEventListener('click', () => {
+        currentMode = 'flip';
+        updateModeUI();
+      });
+
+      btnUnderDesk.addEventListener('click', () => {
+        stopDemo();
+        currentMode = 'underdesk';
+        updateModeUI();
+      });
+
+      btnFoldA.addEventListener('click', () => setFoldStyle('A'));
+      btnFoldB.addEventListener('click', () => setFoldStyle('B'));
+
+      btnOpenAll.addEventListener('click', () => {
+        stopDemo();
+        flipOutlets.forEach((o) => { o.isOpen = true; });
+      });
+
+      btnCloseAll.addEventListener('click', () => {
+        stopDemo();
+        flipOutlets.forEach((o) => { o.isOpen = false; });
+      });
+
+      btnPlugToggle.addEventListener('click', () => {
+        sampleCordsEnabled = !sampleCordsEnabled;
+        btnPlugToggle.classList.toggle('toggle-on', sampleCordsEnabled);
+      });
+
+      btnWalls.addEventListener('click', () => {
+        if (wallMode === 'auto') wallMode = 'show';
+        else if (wallMode === 'show') wallMode = 'hide';
+        else wallMode = 'auto';
+
+        const labels = {
+          auto: 'Tường: Tự động',
+          show: 'Tường: Hiện đủ',
+          hide: 'Tường: Đã ẩn'
+        };
+        btnWalls.textContent = labels[wallMode];
+        btnWalls.classList.toggle('toggle-on', wallMode !== 'hide');
+      });
+
+      btnXray.addEventListener('click', () => {
+        xrayEnabled = !xrayEnabled;
+        btnXray.classList.toggle('toggle-on', xrayEnabled);
+        xrayTargets.forEach((mat) => {
+          mat.opacity = xrayEnabled ? 0.22 : 1.0;
+          mat.depthWrite = !xrayEnabled;
+          mat.needsUpdate = true;
+        });
+      });
+
+      btnCircuit.addEventListener('click', () => {
+        circuitVisible = !circuitVisible;
+        circuitOverlayGroup.visible = circuitVisible;
+        btnCircuit.classList.toggle('toggle-on', circuitVisible);
+      });
+
+      // Modal
+      btnDtDoc.addEventListener('click', () => modalBackdrop.classList.add('open'));
+      btnCloseModal.addEventListener('click', () => modalBackdrop.classList.remove('open'));
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+      });
+
+      // Hide/Show UI
+      function toggleUIHidden() {
+        document.body.classList.toggle('ui-hidden');
+      }
+      btnHideUi.addEventListener('click', toggleUIHidden);
+      btnRestoreUi.addEventListener('click', toggleUIHidden);
+
+      // Collapse/Expand info body
+      function toggleInfoBody() {
+        const collapsed = infoBody.classList.toggle('collapsed');
+        btnToggleInfo.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
+      }
+      infoHeader.addEventListener('click', toggleInfoBody);
+
+      // ============================================================
+      // 12. FREE-EXPLORE CAMERA ("NHÌN VÀO MỌI CHỖ")
+      //     Orbit + Pan + Macro Zoom + WASD/QE + Double-Click Focus + Presets
+      // ============================================================
+      const target = new THREE.Vector3(0, 0.7, 0);
+      const desiredTarget = new THREE.Vector3(0, 0.7, 0);
+
+      let theta = 0.52;
+      let phi = 1.02;
+      let radius = 15.5;
+
+      let desiredTheta = theta;
+      let desiredPhi = phi;
+      let desiredRadius = radius;
+      let focusedOutlet = null;
+
+      function clampCameraGoals() {
+        desiredPhi = Math.max(0.04, Math.min(1.54, desiredPhi));
+        desiredRadius = Math.max(0.24, Math.min(30, desiredRadius));
+        desiredTarget.x = Math.max(-7.5, Math.min(7.5, desiredTarget.x));
+        desiredTarget.y = Math.max(0.02, Math.min(3.6, desiredTarget.y));
+        desiredTarget.z = Math.max(-8.5, Math.min(8.5, desiredTarget.z));
+      }
+
+      // Smoothly fly camera directly to inspect any clicked pop-up floor outlet up close
+      function focusOnOutlet(outletState, autoOpen) {
+        if (!outletState) return;
+        focusedOutlet = outletState;
+        if (autoOpen) outletState.isOpen = true;
+        desiredTarget.set(outletState.worldPos.x, 0.048, outletState.worldPos.z + 0.01);
+        const targetTheta = 0.22;
+        const diff = ((targetTheta - desiredTheta + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        desiredTheta += diff;
+        desiredPhi = 1.12;
+        desiredRadius = 0.44;
+        clampCameraGoals();
+      }
+
+      const cameraPresets = {
+        overview: {
+          tx: 0, ty: 0.7, tz: 0.2,
+          theta: 0.52, phi: 1.02, radius: 15.5
+        },
+        topdown: {
+          tx: 0, ty: 0.2, tz: 0.2,
+          theta: 0.0, phi: 0.05, radius: 18.8
+        },
+        minh: {
+          tx: minhDeskPos.x - 0.15, ty: 0.42, tz: minhDeskPos.z - 0.1,
+          theta: -0.28, phi: 1.18, radius: 1.55
+        },
+        closeup: {
+          tx: minhDeskPos.x, ty: 0.048, tz: minhDeskPos.z + 0.01,
+          theta: 0.22, phi: 1.12, radius: 0.44
+        },
+        aisle: {
+          tx: 1.8, ty: 0.55, tz: 0.2,
+          theta: 0.06, phi: 1.42, radius: 6.4
+        },
+        panel: {
+          tx: 5.85, ty: 1.35, tz: -4.15,
+          theta: -Math.PI / 2, phi: 1.42, radius: 2.05
+        },
+        under: {
+          tx: minhDeskPos.x, ty: 0.56, tz: minhDeskPos.z + 0.22,
+          theta: 0.03, phi: 1.48, radius: 0.76
+        }
+      };
+
+      function goToPreset(name) {
+        const p = cameraPresets[name];
+        if (!p) return;
+        if (name === 'closeup' && minhOutletState) {
+          focusedOutlet = minhOutletState;
+        } else {
+          focusedOutlet = null;
+        }
+        desiredTarget.set(p.tx, p.ty, p.tz);
+        // Pick shortest angular path for theta
+        const diff = ((p.theta - desiredTheta + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        desiredTheta += diff;
+        desiredPhi = p.phi;
+        desiredRadius = p.radius;
+        clampCameraGoals();
+
+        // Helpful contextual tweaks
+        if (name === 'closeup' && currentMode === 'flip' && minhOutletState && !minhOutletState.isOpen) {
+          minhOutletState.isOpen = true;
+        }
+      }
+
+      document.querySelectorAll('.cam-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          goToPreset(btn.dataset.preset);
+        });
+      });
+
+      // Pan helper: translates desiredTarget along camera's right & up/forward vectors
+      const tmpRight = new THREE.Vector3();
+      const tmpUp = new THREE.Vector3();
+      function panCamera(deltaX, deltaY) {
+        camera.updateMatrixWorld();
+        tmpRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+        tmpUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+        const panSpeed = desiredRadius * 0.00145;
+        desiredTarget.addScaledVector(tmpRight, -deltaX * panSpeed);
+        desiredTarget.addScaledVector(tmpUp, deltaY * panSpeed);
+        clampCameraGoals();
+      }
+
+      // Smart Cutaway Walls: hides any wall sitting between camera & room center when wallMode === 'auto'
+      function updateWallVisibility() {
+        if (wallMode === 'hide') {
+          wallsRootGroup.visible = false;
+          return;
+        }
+        wallsRootGroup.visible = true;
+        if (wallMode === 'show') {
+          wallGroups.front.visible = true;
+          wallGroups.back.visible = true;
+          wallGroups.left.visible = true;
+          wallGroups.right.visible = true;
+          return;
+        }
+        // 'auto' cutaway mode: hide wall if camera is outside that wall looking inward
+        wallGroups.front.visible = camera.position.z > -6.6;
+        wallGroups.back.visible = camera.position.z < 6.6;
+        wallGroups.left.visible = camera.position.x > -5.6;
+        wallGroups.right.visible = camera.position.x < 5.6;
+      }
+
+      // ============================================================
+      // 13. INTERACTION: RAYCASTER, HOVER, DOUBLE-CLICK FLY-TO, MOUSE, TOUCH, KEYBOARD
+      // ============================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let hoveredOutlet = null;
+
+      function isObjVisible(obj) {
+        let p = obj;
+        while (p) {
+          if (!p.visible) return false;
+          p = p.parent;
+        }
+        return true;
+      }
+
+      function setNDCFromClient(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      function handleTapAt(clientX, clientY) {
+        if (currentMode !== 'flip') return;
+        setNDCFromClient(clientX, clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const intersects = raycaster.intersectObjects(clickables, false);
+        for (let i = 0; i < intersects.length; i++) {
+          const obj = intersects[i].object;
+          if (isObjVisible(obj) && typeof obj.onClick === 'function') {
+            stopDemo();
+            obj.onClick();
+            break;
+          }
+        }
+      }
+
+      function handleDoubleClickAt(clientX, clientY) {
+        setNDCFromClient(clientX, clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(focusableMeshes, false);
+        for (let i = 0; i < hits.length; i++) {
+          const hit = hits[i];
+          if (!isObjVisible(hit.object)) continue;
+          desiredTarget.copy(hit.point);
+          desiredTarget.y = Math.max(0.06, desiredTarget.y);
+          // Zoom in nicely if currently far away
+          if (desiredRadius > 2.2) {
+            desiredRadius = Math.max(1.05, Math.min(2.0, desiredRadius * 0.35));
+          }
+          clampCameraGoals();
+          break;
+        }
+      }
+
+      function updateHoverAt(clientX, clientY) {
+        if (currentMode !== 'flip' || isDragging) {
+          if (hoveredOutlet) {
+            hoveredOutlet.hoverRing.visible = false;
+            hoveredOutlet = null;
+          }
+          tooltip.style.display = 'none';
+          container.classList.remove('pointer-hover');
+          return;
+        }
+        setNDCFromClient(clientX, clientY);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(clickables, false);
+        let found = null;
+        for (let i = 0; i < hits.length; i++) {
+          const obj = hits[i].object;
+          if (isObjVisible(obj) && obj.userData.outletState) {
+            found = obj.userData.outletState;
+            break;
+          }
+        }
+        if (hoveredOutlet && hoveredOutlet !== found) {
+          hoveredOutlet.hoverRing.visible = false;
+        }
+        hoveredOutlet = found;
+        if (found) {
+          found.hoverRing.visible = true;
+          container.classList.add('pointer-hover');
+          tooltip.style.display = 'block';
+          tooltip.style.left = clientX + 'px';
+          tooltip.style.top = clientY + 'px';
+          const statusHtml = found.isOpen
+            ? '<span class="dot-on">● Đang bật — Đang cấp điện (10A)</span>'
+            : '<span class="dot-off">○ Đã gập phẳng — Tự ngắt nguồn & Chống nước</span>';
+          const isCloseToThis =
+            focusedOutlet === found &&
+            desiredRadius < 0.72 &&
+            desiredTarget.distanceTo(found.worldPos) < 0.25;
+          const actionHint = isCloseToThis
+            ? (found.isOpen ? 'Nhấp để ấn gập xuống' : 'Nhấp để nhấn bật lên')
+            : 'Nhấp để bay vào xem chi tiết';
+          tooltip.innerHTML =
+            `<div><strong>${found.code}</strong>${found.isMinhDesk ? ' (Bàn của Minh)' : ''}</div>` +
+            `<div class="tt-status">${statusHtml} · ${actionHint}</div>`;
+        } else {
+          container.classList.remove('pointer-hover');
+          tooltip.style.display = 'none';
+        }
+      }
+
+      // Mouse events
+      let isDragging = false;
+      let dragMode = 'orbit'; // 'orbit' | 'pan'
+      let downX = 0, downY = 0, lastX = 0, lastY = 0;
+
+      renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        tooltip.style.display = 'none';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) {
+          updateHoverAt(e.clientX, e.clientY);
+          return;
+        }
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (dragMode === 'pan') {
+          panCamera(dx, dy);
+        } else {
+          desiredTheta -= dx * 0.0072;
+          desiredPhi -= dy * 0.0055;
+          clampCameraGoals();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (moved < 6 && e.button === 0) {
+          handleTapAt(e.clientX, e.clientY);
+        }
+      });
+
+      renderer.domElement.addEventListener('dblclick', (e) => {
+        handleDoubleClickAt(e.clientX, e.clientY);
+      });
+
+      renderer.domElement.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const zoomScale = Math.exp(e.deltaY * 0.0011);
+          desiredRadius *= zoomScale;
+          clampCameraGoals();
+        },
+        { passive: false }
+      );
+
+      // Touch events: 1-finger orbit, 2-finger pinch + pan, tap to toggle outlet, double-tap to focus
+      let touchDragging = false;
+      let touchDownX = 0, touchDownY = 0, touchLastX = 0, touchLastY = 0;
+      let pinchStartDist = 0, pinchStartRadius = radius;
+      let twoFingerLastMidX = 0, twoFingerLastMidY = 0;
+      let lastTapTime = 0;
+
+      renderer.domElement.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            touchDragging = true;
+            touchDownX = touchLastX = e.touches[0].clientX;
+            touchDownY = touchLastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            touchDragging = false;
+            const t0 = e.touches[0], t1 = e.touches[1];
+            pinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+            pinchStartRadius = desiredRadius;
+            twoFingerLastMidX = (t0.clientX + t1.clientX) * 0.5;
+            twoFingerLastMidY = (t0.clientY + t1.clientY) * 0.5;
+          }
+        },
+        { passive: false }
+      );
+
+      renderer.domElement.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && touchDragging) {
+            const dx = e.touches[0].clientX - touchLastX;
+            const dy = e.touches[0].clientY - touchLastY;
+            touchLastX = e.touches[0].clientX;
+            touchLastY = e.touches[0].clientY;
+            desiredTheta -= dx * 0.0075;
+            desiredPhi -= dy * 0.0055;
+            clampCameraGoals();
+          } else if (e.touches.length === 2 && pinchStartDist > 0) {
+            const t0 = e.touches[0], t1 = e.touches[1];
+            const curDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+            const scale = pinchStartDist / Math.max(curDist, 1);
+            desiredRadius = pinchStartRadius * scale;
+
+            const midX = (t0.clientX + t1.clientX) * 0.5;
+            const midY = (t0.clientY + t1.clientY) * 0.5;
+            panCamera(midX - twoFingerLastMidX, midY - twoFingerLastMidY);
+            twoFingerLastMidX = midX;
+            twoFingerLastMidY = midY;
+            clampCameraGoals();
+          }
+        },
+        { passive: false }
+      );
+
+      renderer.domElement.addEventListener('touchend', (e) => {
+        if (touchDragging && e.changedTouches.length === 1) {
+          const t = e.changedTouches[0];
+          const moved = Math.hypot(t.clientX - touchDownX, t.clientY - touchDownY);
+          if (moved < 8) {
+            const now = performance.now();
+            if (now - lastTapTime < 300) {
+              handleDoubleClickAt(t.clientX, t.clientY);
+              lastTapTime = 0;
+            } else {
+              handleTapAt(t.clientX, t.clientY);
+              lastTapTime = now;
+            }
+          }
+        }
+        if (e.touches.length === 0) {
+          touchDragging = false;
+          pinchStartDist = 0;
+        }
+      });
+
+      // Return focus to canvas after clicking UI buttons so WASD/R/Esc work immediately
+      document.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => b.blur());
+      });
+
+      // Keyboard free-fly (WASD / Arrow keys / Q-E / Shift sprint / Shortcuts)
+      const keysDown = new Set();
+      window.addEventListener('blur', () => keysDown.clear());
+      window.addEventListener('keydown', (e) => {
+        if (modalBackdrop.classList.contains('open')) {
+          if (e.key === 'Escape') modalBackdrop.classList.remove('open');
+          return;
+        }
+        const k = e.key.toLowerCase();
+        keysDown.add(k);
+
+        if (k === '1') { stopDemo(); currentMode = 'current'; updateModeUI(); }
+        else if (k === '2') { currentMode = 'flip'; updateModeUI(); }
+        else if (k === '3') { stopDemo(); currentMode = 'underdesk'; updateModeUI(); }
+        else if (k === 'r' || k === 'escape') { stopDemo(); goToPreset('overview'); }
+        else if (k === 'h') { toggleUIHidden(); }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keysDown.delete(e.key.toLowerCase());
+      });
+
+      const moveFwd = new THREE.Vector3();
+      const moveRight = new THREE.Vector3();
+      function handleKeyboardMovement(dt) {
+        if (keysDown.size === 0) return;
+        const sprint = keysDown.has('shift') ? 2.0 : 1.0;
+        const speed = Math.max(2.6, desiredRadius * 0.52) * sprint * dt;
+        camera.getWorldDirection(moveFwd);
+        moveFwd.y = 0;
+        if (moveFwd.lengthSq() > 0.0001) moveFwd.normalize();
+        moveRight.crossVectors(moveFwd, THREE.Object3D.DefaultUp).normalize();
+
+        let moved = false;
+        if (keysDown.has('w') || keysDown.has('arrowup')) { desiredTarget.addScaledVector(moveFwd, speed); moved = true; }
+        if (keysDown.has('s') || keysDown.has('arrowdown')) { desiredTarget.addScaledVector(moveFwd, -speed); moved = true; }
+        if (keysDown.has('d') || keysDown.has('arrowright')) { desiredTarget.addScaledVector(moveRight, speed); moved = true; }
+        if (keysDown.has('a') || keysDown.has('arrowleft')) { desiredTarget.addScaledVector(moveRight, -speed); moved = true; }
+        if (keysDown.has('e')) { desiredTarget.y += speed * 0.6; moved = true; }
+        if (keysDown.has('q')) { desiredTarget.y -= speed * 0.6; moved = true; }
+        if (keysDown.has('+') || keysDown.has('=')) desiredRadius *= (1 - dt * 1.4);
+        if (keysDown.has('-')) desiredRadius *= (1 + dt * 1.4);
+        if (moved) focusedOutlet = null;
+        clampCameraGoals();
+      }
+
+      // ============================================================
+      // 14. ANIMATED DEMO SEQUENCE: MỞ Ổ → CẮM SẠC → GẬP LẠI
+      // ============================================================
+      let demoTimers = [];
+      let demoRunning = false;
+
+      function stopDemo() {
+        demoTimers.forEach((id) => clearTimeout(id));
+        demoTimers = [];
+        demoRunning = false;
+        if (minhOutletState) minhOutletState.forceCordVisible = null;
+        demoBanner.style.display = 'none';
+        btnDemoSeq.classList.remove('running');
+        btnDemoSeq.textContent = '▶ Demo: Nhấn bật → Cắm → Gập';
+      }
+
+      function startDemoSequence() {
+        if (demoRunning) {
+          stopDemo();
+          return;
+        }
+        if (currentMode !== 'flip') {
+          currentMode = 'flip';
+          updateModeUI();
+        }
+        demoRunning = true;
+        btnDemoSeq.classList.add('running');
+        btnDemoSeq.textContent = '■ Dừng Demo';
+        demoBanner.style.display = 'block';
+
+        // Reset Minh's outlet to closed first and zoom close
+        minhOutletState.isOpen = false;
+        minhOutletState.forceCordVisible = false;
+        goToPreset('closeup');
+        demoBanner.textContent = 'Chuẩn bị: Khối ổ cắm gập phẳng mặt sàn, gioăng chống nước đóng kín — Nguồn đang tự ngắt.';
+
+        demoTimers.push(setTimeout(() => {
+          minhOutletState.isOpen = true;
+          demoBanner.textContent = 'Bước 1/3: Nhấn chốt bật khối ổ kiểu GS25 — Cả khối bật nghiêng lên, đèn LED xanh báo sẵn sàng cấp nguồn (10A).';
+        }, 1600));
+
+        demoTimers.push(setTimeout(() => {
+          minhOutletState.forceCordVisible = true;
+          // Pull camera slightly back to show laptop + neat vertical cord
+          desiredTarget.set(minhDeskPos.x - 0.12, 0.36, minhDeskPos.z);
+          desiredRadius = 1.45;
+          desiredPhi = 1.16;
+          demoBanner.textContent = 'Bước 2/3: Cắm sạc laptop trực tiếp dưới bàn — Lối đi hoàn toàn thông thoáng!';
+        }, 4200));
+
+        demoTimers.push(setTimeout(() => {
+          minhOutletState.forceCordVisible = false;
+          desiredTarget.set(minhDeskPos.x, 0.048, minhDeskPos.z + 0.01);
+          desiredRadius = 0.44;
+          desiredPhi = 1.12;
+          demoBanner.textContent = 'Bước 3/3: Rút phích sau giờ học và ấn cả khối ổ gập phẳng xuống sàn...';
+        }, 7200));
+
+        demoTimers.push(setTimeout(() => {
+          minhOutletState.isOpen = false;
+          demoBanner.textContent = 'Hoàn tất: Khối ổ thu phẳng khít mặt sàn chống nước — Đèn xanh tắt (tự ngắt nguồn)!';
+        }, 8800));
+
+        demoTimers.push(setTimeout(() => {
+          stopDemo();
+        }, 11500));
+      }
+
+      btnDemoSeq.addEventListener('click', startDemoSequence);
+
+      // ============================================================
+      // 15. RESIZE & ANIMATION LOOP
+      // ============================================================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const angleWedgeARad = (52 * Math.PI) / 180;
+      const towerClosedY = -0.082;
+      const towerOpenY = 0.090;
+      let prevTime = performance.now();
+
+      function updateFlipOutlets(dt) {
+        // Hydraulic slow-rise feel like a real GS25 damped pop-up outlet
+        const lerp = 1 - Math.exp(-7.2 * dt);
+
+        for (let i = 0; i < flipOutlets.length; i++) {
+          const o = flipOutlets[i];
+
+          // Mode A: Entire solid GS25 wedge block tilts up -52° around back hinge
+          const targetAngleA = o.isOpen ? -angleWedgeARad : 0;
+          o.currWedgeAngleA += (targetAngleA - o.currWedgeAngleA) * lerp;
+          o.wedgePivotA.rotation.x = o.currWedgeAngleA;
+
+          // Mode B: Entire solid block glides straight up from the floor recess
+          const targetTowerY = o.isOpen ? towerOpenY : towerClosedY;
+          o.currTowerYB += (targetTowerY - o.currTowerYB) * lerp;
+          o.towerPivotB.position.y = o.currTowerYB;
+
+          // Auto power-cutoff LED: turns green only when block is popped up
+          const openRatio = currentFoldStyle === 'A'
+            ? Math.abs(o.currWedgeAngleA) / angleWedgeARad
+            : (o.currTowerYB - towerClosedY) / (towerOpenY - towerClosedY);
+          const powered = openRatio > 0.35;
+
+          if (powered) {
+            o.ledMat.color.setHex(0x4ade80);
+            o.ledMat.emissive.setHex(0x22c55e);
+            o.ledMat.emissiveIntensity = 1.6;
+          } else {
+            o.ledMat.color.setHex(0x334155);
+            o.ledMat.emissive.setHex(0x000000);
+            o.ledMat.emissiveIntensity = 0;
+          }
+
+          // Neat vertical charging cords
+          if (o.forceCordVisible !== null) {
+            o.cordsContainer.visible = o.forceCordVisible;
+          } else {
+            o.cordsContainer.visible = sampleCordsEnabled && openRatio > 0.72;
+          }
+        }
+      }
+
+      function updateOverloadIndicators(elapsedSec) {
+        if (!extensionCordsGroup.visible) return;
+        for (let i = 0; i < overloadPulses.length; i++) {
+          const p = overloadPulses[i];
+          const wave = 0.5 + 0.5 * Math.sin(elapsedSec * 4.2 + p.phase);
+          const s = 0.85 + wave * 0.35;
+          p.mesh.scale.set(s, s, s);
+          p.mesh.material.opacity = 0.22 + wave * 0.52;
+        }
+      }
+
+      function updateCameraSmooth(dt) {
+        const damp = 1 - Math.exp(-10 * dt);
+        target.lerp(desiredTarget, damp);
+        theta += (desiredTheta - theta) * damp;
+        phi += (desiredPhi - phi) * damp;
+        radius += (desiredRadius - radius) * damp;
+
+        const sinPhi = Math.sin(phi);
+        const cosPhi = Math.cos(phi);
+        const sinTheta = Math.sin(theta);
+        const cosTheta = Math.cos(theta);
+
+        camera.position.set(
+          target.x + radius * sinPhi * sinTheta,
+          target.y + radius * cosPhi,
+          target.z + radius * sinPhi * cosTheta
+        );
+        camera.lookAt(target);
+
+        updateWallVisibility();
+      }
+
+      // Open a couple of sample outlets initially when user visits flip mode? Keep closed initially or open Minh's desk on closeup.
+      updateModeUI();
+      updateCameraSmooth(1);
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+        prevTime = now;
+
+        handleKeyboardMovement(dt);
+        updateFlipOutlets(dt);
+        updateOverloadIndicators(now * 0.001);
+        updateCameraSmooth(dt);
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wanna Sit Here — Level Designer</title>
+<style>
+  :root {
+    --bg: #0f141c;
+    --surface: #161d27;
+    --surface-2: #1d2633;
+    --surface-hover: #253041;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #edf2f7;
+    --text-2: #a0aec0;
+    --text-3: #64748b;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --purple: #a855f7;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Shell */
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    z-index: 30;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .source-tag {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .seg-tabs {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s;
+  }
+  .seg-tab:hover { color: var(--text); }
+  .seg-tab.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-hover); border-color: rgba(255,255,255,0.24); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); border-color: transparent; }
+  .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.1); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+  .btn-active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  /* Dropdown Menu */
+  .menu-wrap { position: relative; }
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 210px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 6px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 50;
+  }
+  .dropdown.open { display: flex; }
+  .dropdown-item {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dropdown-item:hover { background: var(--surface-hover); }
+  .dropdown-item.danger { color: #fca5a5; }
+  .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
+  .dropdown-section { padding: 6px 10px; font-size: 11px; color: var(--text-2); }
+
+  /* Main Layout */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 256px 1fr 330px;
+    height: 100%;
+    overflow: hidden;
+  }
+  .main-layout.curve-mode { grid-template-columns: 256px 1fr; }
+  .main-layout.empty-mode { grid-template-columns: 1fr; }
+
+  /* Left Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-top {
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row-between { justify-content: space-between; }
+  .row-wrap { flex-wrap: wrap; }
+
+  .level-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .wave-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 6px 4px;
+  }
+  .lv-row {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    border-left: 2.5px solid transparent;
+    transition: background 0.1s;
+    position: relative;
+    user-select: none;
+  }
+  .lv-row:hover { background: var(--surface-2); }
+  .lv-row.active { background: var(--accent-soft); }
+  .lv-row.dragging { opacity: 0.35; }
+  .lv-row.st-ok { border-left-color: var(--green); }
+  .lv-row.st-warn { border-left-color: var(--amber); }
+  .lv-row.st-bad { border-left-color: var(--red); }
+
+  .lv-num { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; cursor: grab; }
+  .lv-title { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-meta { font-size: 11px; color: var(--text-3); }
+  .lv-right { display: flex; align-items: center; gap: 4px; }
+  .lv-score {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-width: 32px;
+    text-align: right;
+  }
+  .lv-arrows {
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .lv-row:hover .lv-arrows { display: flex; }
+  .lv-arrows button {
+    border: none;
+    background: var(--surface-hover);
+    color: var(--text-2);
+    font-size: 8px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .lv-arrows button:hover { color: #fff; background: var(--accent); }
+
+  /* Center Pane */
+  .center {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .center-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+  }
+  .center-inner {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .center-inner.wide { max-width: 1120px; }
+
+  /* Toolbar above board */
+  .board-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .paint-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .chip-btn:hover { color: var(--text); background: var(--surface-hover); }
+  .chip-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+
+  /* Board Stage */
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .grid-caption {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .board-grid {
+    display: grid;
+    gap: 7px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    user-select: none;
+  }
+
+  .cell {
+    width: 68px;
+    height: 68px;
+    border-radius: 9px;
+    border: 1.5px solid transparent;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, transform 0.1s;
+  }
+  .cell:hover { border-color: rgba(255,255,255,0.28); }
+  .cell.seat {
+    background: #1b2433;
+    border-color: rgba(255,255,255,0.08);
+  }
+  .cell.wait-seat {
+    background: #141c28;
+    border-color: rgba(148,163,184,0.18);
+    border-style: dashed;
+  }
+  .cell.block {
+    background: #0c1017;
+    border-color: rgba(255,255,255,0.03);
+    opacity: 0.45;
+  }
+  .cell.food {
+    background: #241f18;
+    border-color: rgba(245,158,11,0.35);
+  }
+  .cell.selected {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.35);
+  }
+  .cell.hint-cell {
+    box-shadow: inset 0 0 0 2px var(--purple);
+  }
+  .cell.drag-over {
+    border-color: var(--green) !important;
+    background: rgba(34, 197, 94, 0.12);
+  }
+
+  .cell-xy {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 9px;
+    color: rgba(148,163,184,0.35);
+    pointer-events: none;
+  }
+  .food-icon { font-size: 22px; line-height: 1; }
+  .food-lbl { font-size: 9.5px; color: #fbbf24; margin-top: 3px; font-weight: 500; }
+
+  /* Person Token */
+  .person {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2.5px solid #94a3b8;
+    background: #1e293b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: grab;
+    transition: transform 0.14s, box-shadow 0.14s;
+  }
+  .person:active { cursor: grabbing; }
+  .person.st-happy {
+    box-shadow: 0 0 0 3px rgba(34,197,94,0.45);
+    animation: pop 0.25s ease;
+  }
+  .person.st-angry {
+    box-shadow: 0 0 0 3px rgba(239,68,68,0.5);
+    animation: shake 0.25s ease;
+  }
+  @keyframes pop { 50% { transform: scale(1.1); } }
+  @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+  .person-name {
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    max-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .person-trait-sub {
+    font-size: 8.5px;
+    font-weight: 600;
+    opacity: 0.9;
+    margin-top: 1px;
+  }
+  .person-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    font-size: 8px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0b1120;
+  }
+  .person-dot.happy { background: var(--green); }
+  .person-dot.angry { background: var(--red); color: #fff; }
+  .person-dot.normal { background: #64748b; }
+
+  .person-badge-cnt {
+    position: absolute;
+    bottom: -4px;
+    right: -2px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-2);
+    font-size: 9px;
+    font-weight: 600;
+    padding: 0 4px;
+    border-radius: 6px;
+  }
+
+  .sol-pill {
+    position: absolute;
+    bottom: 2px;
+    left: 3px;
+    right: 3px;
+    background: rgba(168, 85, 247, 0.92);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 4px;
+    padding: 1px 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* Right Inspector */
+  .inspector {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .inspector-head {
+    padding: 14px 14px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inspector-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .score-num {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .pill-ok { background: var(--green-soft); color: #4ade80; }
+  .pill-warn { background: var(--amber-soft); color: #fbbf24; }
+  .pill-bad { background: var(--red-soft); color: #f87171; }
+
+  .move-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sub-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    gap: 16px;
+  }
+  .sub-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    padding: 8px 0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .sub-tab:hover { color: var(--text-2); }
+  .sub-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .section-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+
+  .cond-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .cond-item.sat { border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); }
+  .cond-item.unsat { border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); }
+
+  .dot-ind {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  .metric { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .metric-top { display: flex; justify-content: space-between; font-size: 12px; }
+  .bar { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 3px; }
+
+  .err-banner {
+    background: var(--red-soft);
+    border: 1px solid rgba(239,68,68,0.35);
+    color: #fecaca;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  /* Playtest HUD */
+  .play-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .stat-group { display: flex; gap: 20px; align-items: center; }
+  .stat-item { display: flex; flex-direction: column; }
+  .stat-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat-lbl { font-size: 11px; color: var(--text-3); }
+
+  .outcome-bar {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 500;
+  }
+  .outcome-bar.win { background: var(--green-soft); border: 1px solid rgba(34,197,94,0.45); color: #bbf7d0; }
+  .outcome-bar.lose { background: var(--red-soft); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; }
+
+  /* Card & Table */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
+  th { font-size: 11px; color: var(--text-3); font-weight: 600; }
+  tr:hover td { background: rgba(255,255,255,0.025); }
+
+  /* Empty Welcome */
+  .welcome {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 24px;
+  }
+  .drop-box {
+    max-width: 480px;
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 14px;
+    padding: 36px 28px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .drop-box h2 { font-size: 17px; font-weight: 600; }
+  .drop-box p { color: var(--text-2); font-size: 13px; line-height: 1.55; }
+  .code-tag {
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--text);
+  }
+
+  /* Drag Overlay & Toast */
+  .drag-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 28, 0.82);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .drag-overlay.show { display: flex; }
+  .drag-overlay-box {
+    border: 2px dashed var(--accent);
+    background: var(--surface);
+    padding: 36px 56px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: 0.18s;
+    pointer-events: none;
+    z-index: 150;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .hint-text { font-size: 11.5px; color: var(--text-3); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span>Wanna Sit Here</span>
+      <span class="source-tag" id="sourceTag" style="display:none"></span>
+    </div>
+
+    <div class="seg-tabs" id="modeTabs">
+      <button class="seg-tab active" id="tab-edit" onclick="setMode('edit')">Thiết kế</button>
+      <button class="seg-tab" id="tab-play" onclick="setMode('play')">Chơi thử</button>
+      <button class="seg-tab" id="tab-curve" onclick="setMode('curve')">Tổng quan</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" onclick="triggerImportJson()">Nhập JSON</button>
+      <button class="btn btn-primary" id="btnExpJson" onclick="exportJson()">Xuất JSON</button>
+      <div class="menu-wrap">
+        <button class="btn" onclick="toggleMoreMenu(event)">Thêm ▾</button>
+        <div class="dropdown" id="moreMenu">
+          <button class="dropdown-item" onclick="addNewLevel(); closeMenus()">Tạo level mới</button>
+          <button class="dropdown-item" id="miDup" onclick="duplicateCurrentLevel(); closeMenus()">Nhân bản level hiện tại</button>
+          <button class="dropdown-item" id="miFixMoves" onclick="enforceMinMovesAllLevels(); closeMenus()">Chuẩn hóa Move tối thiểu (P × 1.75)</button>
+          <button class="dropdown-item" id="miCsv" onclick="exportCsv(); closeMenus()">Xuất báo cáo CSV</button>
+          <div class="dropdown-sep"></div>
+          <div class="dropdown-section">
+            <div style="margin-bottom:6px;font-weight:600;color:var(--text)">Trọng số độ khó (C / Dp / M)</div>
+            <div class="row">
+              <input type="number" id="wC" step="0.05" min="0" max="1" value="0.30" style="width:54px" onchange="onWeightsChanged()">
+              <input type="number" id="wDp" step="0.05" min="0" max="1" value="0.30" style="width:54px" onchange="onWeightsChanged()">
+              <input type="number" id="wM" step="0.05" min="0" max="1" value="0.40" style="width:54px" onchange="onWeightsChanged()">
+            </div>
+          </div>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item danger" id="miClear" onclick="clearWorkspace(); closeMenus()">Đóng file hiện tại</button>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="handleImportJson(event)">
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main-layout" id="mainLayout">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="leftSidebar">
+      <div class="sidebar-top">
+        <div class="row row-between">
+          <span style="font-weight:600;font-size:12px">Danh sách (<span id="lvCount">0</span>)</span>
+          <span id="statusSummary" style="font-size:11px;color:var(--text-3)"></span>
+        </div>
+        <div class="row">
+          <input type="text" id="searchInput" placeholder="Tìm level..." style="flex:1;min-width:0" oninput="renderSidebar()">
+          <select id="sortSelect" style="width:94px" onchange="handleSortSelect(this)">
+            <option value="">Sắp xếp...</option>
+            <option value="diff">Tăng dần độ khó</option>
+            <option value="wave">Tự xếp Wave (5 lv)</option>
+          </select>
+        </div>
+      </div>
+      <div class="level-list" id="levelList"></div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="center-scroll" id="centerWorkspace"></div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector" id="rightInspector"></aside>
+  </div>
+</div>
+
+<div class="drag-overlay" id="dragOverlay">
+  <div class="drag-overlay-box">Thả file JSON vào đây để nạp toàn bộ Level</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 1. ENUMS & CONSTANTS (Matched 1:1 with Game.Core)
+// ============================================================
+const CELL_TYPE = { Seat: 0, Food: 1, Block: 2 };
+const GRID_ID = { MainGrid: 0, WaitGrid: 1 };
+const COND_TARGET = { Food: 0, Person: 1 };
+const COND_TYPE = { Hate: 0, Like: 1 };
+
+const FOODS = [
+  { id: 0, name: 'Any', vi: 'Bất kỳ', emoji: '✦' },
+  { id: 1, name: 'Fries', vi: 'Khoai tây', emoji: '🍟' },
+  { id: 2, name: 'Hamburger', vi: 'Burger', emoji: '🍔' },
+  { id: 3, name: 'ChungCake', vi: 'Bánh chưng', emoji: '🟩' },
+  { id: 4, name: 'Watermelon', vi: 'Dưa hấu', emoji: '🍉' },
+  { id: 5, name: 'Cheese', vi: 'Phô mai', emoji: '🧀' },
+  { id: 6, name: 'Donut', vi: 'Donut', emoji: '🍩' },
+  { id: 7, name: 'Cake', vi: 'Bánh kem', emoji: '🍰' },
+  { id: 8, name: 'Corn', vi: 'Bắp', emoji: '🌽' },
+  { id: 9, name: 'Soda', vi: 'Soda', emoji: '🥤' },
+  { id: 10, name: 'Milk', vi: 'Sữa', emoji: '🥛' },
+  { id: 11, name: 'Pudding', vi: 'Pudding', emoji: '🍮' },
+  { id: 12, name: 'Sandwich', vi: 'Sandwich', emoji: '🥪' }
+];
+
+const TRAITS = [
+  { id: 0, name: 'Cool', color: '#38bdf8' },
+  { id: 1, name: 'Sick', color: '#4ade80' },
+  { id: 2, name: 'Dirty', color: '#ca8a04' },
+  { id: 3, name: 'Loud', color: '#fb923c' },
+  { id: 4, name: 'Quiet', color: '#c084fc' },
+  { id: 5, name: 'Elegant', color: '#f472b6' }
+];
+
+const DEFAULT_PERSON_PRESETS = [
+  { name: 'Chilly', trait: 0 }, { name: 'Cooly', trait: 0 }, { name: 'Frosty', trait: 0 },
+  { name: 'Coughy', trait: 1 }, { name: 'Sneezy', trait: 1 }, { name: 'Sniffy', trait: 1 },
+  { name: 'Grimy', trait: 2 }, { name: 'Muddy', trait: 2 }, { name: 'Smelly', trait: 2 },
+  { name: 'Boomy', trait: 3 }, { name: 'Loudy', trait: 3 }, { name: 'Shouty', trait: 3 },
+  { name: 'Hushy', trait: 4 }, { name: 'Sileen', trait: 4 }, { name: 'Whispy', trait: 4 },
+  { name: 'Dapper', trait: 5 }, { name: 'Geny', trait: 5 }, { name: 'Posh', trait: 5 }
+];
+
+const FOUR_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const STORAGE_KEY = 'wsh_level_designer_json_v1';
+
+// ============================================================
+// 2. STATE
+// ============================================================
+let state = {
+  mode: 'edit',            // 'edit' | 'play' | 'curve'
+  inspectorTab: 'person',  // 'person' | 'metrics'
+  editTool: 'select',      // 'select' | 'paint'
+  paintBrush: { kind: 'seat', foodId: 7 }, // 'seat' | 'block' | 'food'
+  showGridSettings: false,
+  showSolution: false,
+  sourceFileName: '',
+  levels: [],
+  personPresets: DEFAULT_PERSON_PRESETS.slice(),
+  selectedLevelIdx: 0,
+  selectedPersonIdx: 0,
+  weights: { c: 0.30, dp: 0.30, m: 0.40 },
+  reportsCache: new Map(),
+  play: null,
+  dragLevelIdx: null
+};
+
+// ============================================================
+// 3. EXACT DIFFICULTY ANALYZER (LevelDifficultyAnalyzer.cs)
+// ============================================================
+function binomial(n, k) {
+  if (k < 0 || k > n) return 0;
+  if (k === 0 || k === n) return 1;
+  if (k > n - k) k = n - k;
+  let res = 1;
+  for (let i = 1; i <= k; i++) res = res * (n - k + i) / i;
+  return res;
+}
+
+function countOtherWithTrait(traits, excludeIdx, targetTrait) {
+  let c = 0;
+  for (let j = 0; j < traits.length; j++) if (j !== excludeIdx && traits[j] === targetTrait) c++;
+  return c;
+}
+
+function condToLabel(cond) {
+  if (cond.target === COND_TARGET.Food && cond.type === COND_TYPE.Like && cond.foodTarget === 0) {
+    return 'Ngồi đâu cũng được';
+  }
+  const verb = cond.type === COND_TYPE.Like ? 'Thích' : 'Ghét';
+  if (cond.target === COND_TARGET.Food) {
+    const f = FOODS[cond.foodTarget] || FOODS[0];
+    return `${verb} ${f.name}`;
+  }
+  const t = TRAITS[cond.targetTrait] || TRAITS[0];
+  return `${verb} ${t.name}`;
+}
+
+function findCycleMembers(personCount, depth, traits, likeTargets) {
+  const inCycle = new Array(personCount).fill(false);
+  const unresolved = depth.map(d => d === null);
+  const adj = Array.from({ length: personCount }, () => []);
+  for (let i = 0; i < personCount; i++) {
+    if (!unresolved[i]) continue;
+    for (const tt of likeTargets[i]) {
+      for (let j = 0; j < personCount; j++) {
+        if (j !== i && unresolved[j] && traits[j] === tt && !adj[i].includes(j)) adj[i].push(j);
+      }
+    }
+  }
+  let idxCounter = 0;
+  const indices = new Array(personCount).fill(-1);
+  const lowLink = new Array(personCount).fill(0);
+  const onStack = new Array(personCount).fill(false);
+  const stack = [];
+  function strongConnect(v) {
+    indices[v] = lowLink[v] = idxCounter++;
+    stack.push(v); onStack[v] = true;
+    for (const w of adj[v]) {
+      if (indices[w] === -1) { strongConnect(w); if (lowLink[w] < lowLink[v]) lowLink[v] = lowLink[w]; }
+      else if (onStack[w] && indices[w] < lowLink[v]) lowLink[v] = indices[w];
+    }
+    if (lowLink[v] === indices[v]) {
+      const scc = [];
+      while (true) { const w = stack.pop(); onStack[w] = false; scc.push(w); if (w === v) break; }
+      if (scc.length >= 2) for (const s of scc) inCycle[s] = true;
+    }
+  }
+  for (let i = 0; i < personCount; i++) if (unresolved[i] && indices[i] === -1) strongConnect(i);
+  return inCycle;
+}
+
+function popCountBigInt(v) { let c = 0; while (v !== 0n) { v &= v - 1n; c++; } return c; }
+function trailingZeroCountBigInt(b) { let i = 0; while ((b & 1n) === 0n) { b >>= 1n; i++; } return i; }
+
+function solveMinMoves(seatCount, adjSeats, adjFoods, seatIndexMap, persons, traits) {
+  const personCount = persons.length;
+  const adjMask = new Array(seatCount).fill(0n);
+  for (let s = 0; s < seatCount; s++) {
+    let m = 0n;
+    for (const n of adjSeats[s]) m |= 1n << BigInt(n);
+    adjMask[s] = m;
+  }
+
+  const likeTraits = Array.from({ length: personCount }, () => []);
+  const hateTraits = Array.from({ length: personCount }, () => []);
+  const baseDomains = new Array(personCount).fill(0n);
+  const startSeat = new Array(personCount).fill(-1);
+  let allWait = true;
+
+  for (let i = 0; i < personCount; i++) {
+    const conds = persons[i].conditions || [];
+    for (const cond of conds) {
+      if (cond.target === COND_TARGET.Person) {
+        if (cond.type === COND_TYPE.Like) likeTraits[i].push(cond.targetTrait);
+        else hateTraits[i].push(cond.targetTrait);
+      }
+    }
+    let domain = 0n;
+    for (let s = 0; s < seatCount; s++) {
+      let ok = true;
+      for (const cond of conds) {
+        if (cond.target !== COND_TARGET.Food) continue;
+        if (cond.type === COND_TYPE.Like && cond.foodTarget === 0) continue;
+        const hasFood = adjFoods[s].has(cond.foodTarget);
+        if ((cond.type === COND_TYPE.Like && !hasFood) || (cond.type === COND_TYPE.Hate && hasFood)) { ok = false; break; }
+      }
+      if (ok) domain |= 1n << BigInt(s);
+    }
+    if (domain === 0n) return { minMoves: null, solution: null, timedOut: false };
+    baseDomains[i] = domain;
+
+    const key = `${persons[i].x},${persons[i].y}`;
+    if (persons[i].gridId === GRID_ID.MainGrid && seatIndexMap.has(key)) {
+      startSeat[i] = seatIndexMap.get(key);
+      allWait = false;
+    }
+  }
+
+  const seatOcc = new Array(seatCount).fill(-1);
+  const personSeat = new Array(personCount).fill(-1);
+  let bestMoves = null, bestSolution = null, nodes = 0, timedOut = false;
+  const fullPlacedMask = (1 << personCount) - 1;
+  const MAX_NODES = 220000;
+
+  function calculateMoves() {
+    if (allWait) return personCount;
+    let misplaced = 0;
+    const startOcc = new Map();
+    for (let i = 0; i < personCount; i++) {
+      if (startSeat[i] !== -1) startOcc.set(startSeat[i], i);
+      if (startSeat[i] !== personSeat[i]) misplaced++;
+    }
+    const visited = new Array(personCount).fill(false);
+    let cycles = 0;
+    for (let i = 0; i < personCount; i++) {
+      if (visited[i] || startSeat[i] === -1 || startSeat[i] === personSeat[i]) continue;
+      const path = new Set();
+      let curr = i;
+      while (curr !== -1 && !visited[curr]) {
+        path.add(curr); visited[curr] = true;
+        const nextSeat = personSeat[curr];
+        if (startOcc.has(nextSeat)) {
+          const nextPerson = startOcc.get(nextSeat);
+          if (path.has(nextPerson)) { cycles++; break; }
+          curr = nextPerson;
+        } else curr = -1;
+      }
+    }
+    return misplaced - cycles;
+  }
+
+  function checkFinal() {
+    for (let i = 0; i < personCount; i++) {
+      const neighbors = adjSeats[personSeat[i]];
+      for (const target of likeTraits[i]) {
+        let found = false;
+        for (const ns of neighbors) if (seatOcc[ns] !== -1 && traits[seatOcc[ns]] === target) { found = true; break; }
+        if (!found) return false;
+      }
+      for (const target of hateTraits[i]) {
+        for (const ns of neighbors) if (seatOcc[ns] !== -1 && traits[seatOcc[ns]] === target) return false;
+      }
+    }
+    return true;
+  }
+
+  function backtrack(placedMask, occMask, domains) {
+    if (++nodes > MAX_NODES) { timedOut = true; return; }
+    if (placedMask === fullPlacedMask) {
+      if (checkFinal()) {
+        const moves = calculateMoves();
+        if (bestMoves === null || moves < bestMoves) { bestMoves = moves; bestSolution = personSeat.slice(); }
+      }
+      return;
+    }
+    if (allWait && bestMoves !== null) return;
+
+    let bestPerson = -1, bestCount = 9999;
+    for (let i = 0; i < personCount; i++) {
+      if ((placedMask & (1 << i)) !== 0) continue;
+      const cnt = popCountBigInt(domains[i] & ~occMask);
+      if (cnt === 0) return;
+      if (cnt < bestCount) { bestCount = cnt; bestPerson = i; if (cnt === 1) break; }
+    }
+
+    let candidates = domains[bestPerson] & ~occMask;
+    const myTrait = traits[bestPerson], myHates = hateTraits[bestPerson];
+
+    while (candidates !== 0n) {
+      const lsb = candidates & (-candidates);
+      const seatIdx = trailingZeroCountBigInt(lsb);
+      candidates ^= lsb;
+
+      seatOcc[seatIdx] = bestPerson;
+      personSeat[bestPerson] = seatIdx;
+      const newOcc = occMask | lsb;
+      const newPlaced = placedMask | (1 << bestPerson);
+      const newDomains = domains.slice();
+
+      let ok = true;
+      for (let j = 0; j < personCount; j++) {
+        if ((newPlaced & (1 << j)) !== 0) continue;
+        let dj = newDomains[j] & ~newOcc;
+        if (hateTraits[j].includes(myTrait) || myHates.includes(traits[j])) dj &= ~adjMask[seatIdx];
+        if (dj === 0n) { ok = false; break; }
+        newDomains[j] = dj;
+      }
+
+      if (ok) {
+        for (let pChk = 0; pChk < personCount; pChk++) {
+          if ((newPlaced & (1 << pChk)) === 0 || likeTraits[pChk].length === 0) continue;
+          const ps = personSeat[pChk], am = adjMask[ps], pNeighbors = adjSeats[ps];
+          for (const req of likeTraits[pChk]) {
+            let satisfied = false;
+            for (const ns of pNeighbors) if (seatOcc[ns] !== -1 && traits[seatOcc[ns]] === req) { satisfied = true; break; }
+            if (!satisfied) {
+              let possible = false;
+              for (let j = 0; j < personCount; j++) {
+                if ((newPlaced & (1 << j)) === 0 && traits[j] === req && (newDomains[j] & am) !== 0n) { possible = true; break; }
+              }
+              if (!possible) { ok = false; break; }
+            }
+          }
+          if (!ok) break;
+        }
+      }
+
+      if (ok) backtrack(newPlaced, newOcc, newDomains);
+      seatOcc[seatIdx] = -1;
+      personSeat[bestPerson] = -1;
+      if (timedOut || (allWait && bestMoves !== null)) return;
+    }
+  }
+
+  backtrack(0, 0n, baseDomains);
+  return { minMoves: bestMoves, solution: bestSolution, timedOut };
+}
+
+function getMinRequiredMoves(personCount) {
+  return Math.max(1, Math.ceil((personCount || 0) * 1.75));
+}
+
+function analyzeLevel(level, weights = state.weights) {
+  const report = {
+    levelName: level.name, isValid: false, isSolvable: false, isSolvableWithinMoves: false,
+    meetsMinMoveRule: true, minRequiredMoves: 1,
+    validationErrors: [],
+    seatCount: 0, personCount: 0, waitCount: 0, foodCount: 0,
+    levelMove: level.levelMove, minMoves: 0,
+    C: 0, T: 0, O: 0,
+    Dp: 0, L: 0, H: 0, Y: 0, maxDependencyDepth: 0, cyclePersonCount: 0,
+    M: 0, Bt: 0, R: 0, difficulty: 0,
+    personDetails: [], seats: [], solution: null, timedOut: false
+  };
+
+  const seats = [], seatIndexMap = new Map(), foods = new Map();
+  for (let y = 0; y < level.mainH; y++) {
+    for (let x = 0; x < level.mainW; x++) {
+      const cell = level.cells[x + y * level.mainW];
+      if (!cell) continue;
+      if (cell.t === CELL_TYPE.Seat) { seatIndexMap.set(`${x},${y}`, seats.length); seats.push({ x, y }); }
+      else if (cell.t === CELL_TYPE.Food) foods.set(`${x},${y}`, cell.f);
+    }
+  }
+
+  const persons = level.persons || [];
+  const seatCount = seats.length, personCount = persons.length;
+  let waitCount = 0;
+  for (const p of persons) if (p.gridId === GRID_ID.WaitGrid) waitCount++;
+
+  report.seats = seats; report.seatCount = seatCount;
+  report.personCount = personCount; report.waitCount = waitCount; report.foodCount = foods.size;
+
+  if (personCount === 0 || seatCount === 0) { report.validationErrors.push('Cần ít nhất 1 ghế và 1 nhân vật.'); return report; }
+  if (personCount > seatCount) { report.validationErrors.push(`Không đủ ghế: ${personCount} nhân vật > ${seatCount} ghế.`); return report; }
+  if (seatCount > 64) { report.validationErrors.push(`Solver hỗ trợ tối đa 64 ghế (hiện có ${seatCount}).`); return report; }
+
+  const occStart = new Set();
+  for (const p of persons) {
+    const k = `${p.gridId}:${p.x},${p.y}`;
+    if (occStart.has(k)) report.validationErrors.push(`Trùng vị trí bắt đầu tại (${p.x},${p.y}).`);
+    occStart.add(k);
+    if (p.gridId === GRID_ID.MainGrid && !seatIndexMap.has(`${p.x},${p.y}`)) {
+      report.validationErrors.push(`'${p.name}' đang đứng trên ô không phải ghế (${p.x},${p.y}).`);
+    }
+  }
+
+  const adjSeats = Array.from({ length: seatCount }, () => []);
+  const adjFoods = Array.from({ length: seatCount }, () => new Set());
+  for (let i = 0; i < seatCount; i++) {
+    const { x, y } = seats[i];
+    for (const [dx, dy] of FOUR_DIRS) {
+      const k = `${x + dx},${y + dy}`;
+      if (seatIndexMap.has(k)) adjSeats[i].push(seatIndexMap.get(k));
+      if (foods.has(k)) adjFoods[i].add(foods.get(k));
+    }
+  }
+
+  const traits = persons.map(p => p.trait);
+  for (let i = 0; i < personCount; i++) {
+    for (const cond of (persons[i].conditions || [])) {
+      if (cond.target === COND_TARGET.Person && cond.type === COND_TYPE.Like && countOtherWithTrait(traits, i, cond.targetTrait) === 0) {
+        report.validationErrors.push(`'${persons[i].name}' thích ${TRAITS[cond.targetTrait].name}, nhưng không có ai khác mang trait này.`);
+      }
+    }
+  }
+
+  if (report.validationErrors.length > 0) return report;
+  report.isValid = true;
+
+  // 1. Condition Complexity
+  const occupancy = personCount / seatCount;
+  let sumTightness = 0;
+  for (let i = 0; i < personCount; i++) {
+    const p = persons[i], conds = p.conditions || [];
+    let sumQ = 0;
+    for (let s = 0; s < seatCount; s++) {
+      const kx = adjSeats[s].length;
+      let qSeat = 1.0;
+      for (const cond of conds) {
+        let qCond;
+        if (cond.target === COND_TARGET.Food) {
+          if (cond.type === COND_TYPE.Like && cond.foodTarget === 0) qCond = 1.0;
+          else { const has = adjFoods[s].has(cond.foodTarget); qCond = cond.type === COND_TYPE.Like ? (has ? 1 : 0) : (has ? 0 : 1); }
+        } else {
+          const nT = countOtherWithTrait(traits, i, cond.targetTrait);
+          const denom = binomial(seatCount - 1, nT);
+          const pAdj = denom <= 0 ? 0 : 1.0 - (binomial(seatCount - 1 - kx, nT) / denom);
+          qCond = cond.type === COND_TYPE.Like ? pAdj : (1.0 - pAdj);
+        }
+        qSeat *= qCond;
+      }
+      sumQ += qSeat;
+    }
+    const ri = sumQ / seatCount, ti = 1.0 - ri;
+    sumTightness += ti;
+    report.personDetails.push({ personName: p.name, trait: p.trait, ri, ti, depth: null, inCycle: false });
+  }
+  report.O = occupancy; report.T = sumTightness / personCount; report.C = 0.80 * report.T + 0.20 * report.O;
+
+  // 2. Dependency Complexity
+  const likeTargets = Array.from({ length: personCount }, () => []);
+  let totalLike = 0;
+  for (let i = 0; i < personCount; i++) {
+    for (const cond of (persons[i].conditions || [])) {
+      if (cond.target === COND_TARGET.Person && cond.type === COND_TYPE.Like) { likeTargets[i].push(cond.targetTrait); totalLike++; }
+    }
+  }
+  const densityL = totalLike / (2.0 * personCount);
+  const depth = new Array(personCount).fill(null);
+  for (let i = 0; i < personCount; i++) if (likeTargets[i].length === 0) depth[i] = 0;
+  let layer = 1, prog = true;
+  while (prog) {
+    prog = false;
+    const newly = [];
+    for (let i = 0; i < personCount; i++) {
+      if (depth[i] !== null) continue;
+      let allSat = true;
+      for (const tt of likeTargets[i]) {
+        let has = false;
+        for (let j = 0; j < personCount; j++) if (j !== i && traits[j] === tt && depth[j] !== null) { has = true; break; }
+        if (!has) { allSat = false; break; }
+      }
+      if (allSat) newly.push(i);
+    }
+    if (newly.length) { for (const idx of newly) depth[idx] = layer; layer++; prog = true; }
+  }
+  let dMax = 0;
+  for (let i = 0; i < personCount; i++) if (depth[i] !== null && depth[i] > dMax) dMax = depth[i];
+  const depthH = dMax / (dMax + 1.0);
+  const inCycle = findCycleMembers(personCount, depth, traits, likeTargets);
+  let cycleCount = 0;
+  for (let i = 0; i < personCount; i++) {
+    report.personDetails[i].depth = depth[i];
+    report.personDetails[i].inCycle = inCycle[i];
+    if (inCycle[i]) cycleCount++;
+  }
+  report.L = densityL; report.H = depthH; report.Y = cycleCount / personCount;
+  report.maxDependencyDepth = dMax; report.cyclePersonCount = cycleCount;
+  report.Dp = 0.25 * report.L + 0.30 * report.H + 0.45 * report.Y;
+
+  // 3. Exact Solver
+  const solved = solveMinMoves(seatCount, adjSeats, adjFoods, seatIndexMap, persons, traits);
+  report.timedOut = solved.timedOut;
+  if (solved.minMoves === null) {
+    report.isSolvable = false;
+    report.validationErrors.push(solved.timedOut ? 'Solver vượt giới hạn nút.' : 'Không có trạng thái thắng hợp lệ (Vô nghiệm).');
+    return report;
+  }
+  report.isSolvable = true; report.minMoves = solved.minMoves; report.solution = solved.solution;
+  report.minRequiredMoves = getMinRequiredMoves(personCount);
+  report.meetsMinMoveRule = level.levelMove >= report.minRequiredMoves;
+  report.isSolvableWithinMoves = level.levelMove > 0 && solved.minMoves <= level.levelMove;
+  if (!report.isSolvableWithinMoves) {
+    report.validationErrors.push(`Thiếu bước: tối thiểu cần M* = ${solved.minMoves}, hiện có ${level.levelMove} bước.`);
+  }
+  if (!report.meetsMinMoveRule) {
+    report.validationErrors.push(`Move (${level.levelMove}) nhỏ hơn mức tối thiểu P × 1.75 = ${report.minRequiredMoves}.`);
+  }
+  report.Bt = level.levelMove > 0 ? solved.minMoves / level.levelMove : 1.0;
+  report.R = Math.max(0, Math.min(1, (solved.minMoves - waitCount) / personCount));
+  report.M = 0.70 * report.Bt + 0.30 * report.R;
+  report.difficulty = 100.0 * (weights.c * report.C + weights.dp * report.Dp + weights.m * report.M);
+  return report;
+}
+
+function getReport(lv) {
+  if (!state.reportsCache.has(lv)) state.reportsCache.set(lv, analyzeLevel(lv, state.weights));
+  return state.reportsCache.get(lv);
+}
+function invalidateReport(lv) { state.reportsCache.delete(lv); }
+function getStatusText(r) {
+  if (!r.isValid) return 'Lỗi dữ liệu';
+  if (!r.isSolvable) return 'Vô nghiệm';
+  if (!r.isSolvableWithinMoves) return 'Thiếu bước';
+  if (!r.meetsMinMoveRule) return 'Dưới P×1.75';
+  return 'Hợp lệ';
+}
+function checkWaveViolation(index) {
+  if (index < 2) return false;
+  const curr = getReport(state.levels[index]).difficulty;
+  const tier = index % 5;
+  if (tier > 0 && curr <= getReport(state.levels[index - 1]).difficulty) return true;
+  if (index >= 5 && curr <= getReport(state.levels[index - 5]).difficulty) return true;
+  return false;
+}
+function diffColor(d) {
+  if (d < 25) return '#4ade80';
+  if (d < 45) return '#38bdf8';
+  if (d < 65) return '#fbbf24';
+  return '#f87171';
+}
+
+// ============================================================
+// 4. PLAYTEST ENGINE
+// ============================================================
+function initPlaytest() {
+  const lv = state.levels[state.selectedLevelIdx];
+  if (!lv) { state.play = null; return; }
+  state.play = {
+    movesLeft: lv.levelMove,
+    movesUsed: 0,
+    persons: lv.persons.map((p, idx) => ({
+      id: idx, name: p.name, trait: p.trait,
+      conditions: (p.conditions || []).map(c => ({ ...c })),
+      condSat: (p.conditions || []).map(() => false),
+      state: 'normal', gridId: p.gridId, x: p.x, y: p.y
+    })),
+    history: [],
+    selectedPersonId: null,
+    removeMode: false,
+    outcome: null,
+    hintMove: null
+  };
+  evaluatePlaytest();
+}
+
+function evaluatePlaytest() {
+  const lv = state.levels[state.selectedLevelIdx], play = state.play;
+  if (!lv || !play) return;
+  const mainOcc = new Map();
+  for (const p of play.persons) if (p.gridId === GRID_ID.MainGrid) mainOcc.set(`${p.x},${p.y}`, p);
+
+  let allHappy = true;
+  for (const p of play.persons) {
+    if (p.gridId === GRID_ID.WaitGrid) {
+      p.condSat = p.conditions.map(() => false); p.state = 'normal'; allHappy = false; continue;
+    }
+    const adj = [];
+    for (const [dx, dy] of FOUR_DIRS) {
+      const nx = p.x + dx, ny = p.y + dy;
+      if (nx < 0 || ny < 0 || nx >= lv.mainW || ny >= lv.mainH) continue;
+      const c = lv.cells[nx + ny * lv.mainW];
+      adj.push({ t: c.t, f: c.f, person: mainOcc.get(`${nx},${ny}`) || null });
+    }
+    let okAll = true;
+    p.condSat = p.conditions.map(cond => {
+      if (cond.target === COND_TARGET.Food && cond.type === COND_TYPE.Like && cond.foodTarget === 0) return true;
+      let matched = false;
+      for (const ac of adj) {
+        if (cond.target === COND_TARGET.Food) {
+          if (ac.t === CELL_TYPE.Food && (cond.foodTarget === 0 || ac.f === cond.foodTarget)) { matched = true; break; }
+        } else if (ac.t === CELL_TYPE.Seat && ac.person && ac.person.trait === cond.targetTrait) { matched = true; break; }
+      }
+      const sat = cond.type === COND_TYPE.Hate ? !matched : matched;
+      if (!sat) okAll = false;
+      return sat;
+    });
+    p.state = okAll ? 'happy' : 'angry';
+    if (!okAll) allHappy = false;
+  }
+  play.outcome = (allHappy && play.persons.length > 0) ? 'won' : (play.movesLeft <= 0 ? 'lost' : null);
+}
+
+function playMovePerson(personId, targetGridId, tx, ty) {
+  const lv = state.levels[state.selectedLevelIdx], play = state.play;
+  if (!play || play.outcome) return;
+  if (targetGridId === GRID_ID.MainGrid) {
+    const cell = lv.cells[tx + ty * lv.mainW];
+    if (!cell || cell.t !== CELL_TYPE.Seat) return;
+  }
+  const srcP = play.persons.find(p => p.id === personId);
+  if (!srcP || (srcP.gridId === targetGridId && srcP.x === tx && srcP.y === ty)) return;
+  const dstP = play.persons.find(p => p.gridId === targetGridId && p.x === tx && p.y === ty);
+  const isWaitToWait = srcP.gridId === GRID_ID.WaitGrid && targetGridId === GRID_ID.WaitGrid;
+
+  const oldG = srcP.gridId, oldX = srcP.x, oldY = srcP.y;
+  srcP.gridId = targetGridId; srcP.x = tx; srcP.y = ty;
+  if (dstP) { dstP.gridId = oldG; dstP.x = oldX; dstP.y = oldY; }
+
+  if (!isWaitToWait) {
+    play.history.push({ srcId: srcP.id, dstId: dstP ? dstP.id : null, from: { gridId: oldG, x: oldX, y: oldY }, to: { gridId: targetGridId, x: tx, y: ty } });
+    play.movesLeft--; play.movesUsed++;
+  }
+  play.selectedPersonId = null; play.hintMove = null;
+  evaluatePlaytest();
+  renderAll();
+}
+
+function playUndo() {
+  const play = state.play;
+  if (!play || !play.history.length) return;
+  const last = play.history.pop();
+  const s = play.persons.find(p => p.id === last.srcId);
+  const d = last.dstId !== null ? play.persons.find(p => p.id === last.dstId) : null;
+  if (s) { s.gridId = last.from.gridId; s.x = last.from.x; s.y = last.from.y; }
+  if (d) { d.gridId = last.to.gridId; d.x = last.to.x; d.y = last.to.y; }
+  play.movesLeft++; play.movesUsed = Math.max(0, play.movesUsed - 1); play.outcome = null;
+  evaluatePlaytest(); renderAll();
+}
+
+function playMoreMoves() {
+  if (!state.play) return;
+  state.play.movesLeft += 5; state.play.outcome = null;
+  evaluatePlaytest(); toast('Đã thêm +5 bước'); renderAll();
+}
+
+function playHint() {
+  const lv = state.levels[state.selectedLevelIdx], rep = getReport(lv);
+  if (!rep.isSolvable || !rep.solution) { toast('Level này chưa có lời giải'); return; }
+  for (let i = 0; i < state.play.persons.length; i++) {
+    const p = state.play.persons[i], seat = rep.seats[rep.solution[i]];
+    if (p.gridId !== GRID_ID.MainGrid || p.x !== seat.x || p.y !== seat.y) {
+      state.play.hintMove = { personId: p.id, x: seat.x, y: seat.y };
+      toast(`Gợi ý: Đưa ${p.name} tới ô (${seat.x}, ${seat.y})`);
+      renderAll(); return;
+    }
+  }
+}
+
+// ============================================================
+// 5. JSON IMPORT / EXPORT & STORAGE
+// ============================================================
+function saveToLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      sourceFileName: state.sourceFileName, levels: state.levels,
+      personPresets: state.personPresets, weights: state.weights
+    }));
+  } catch (e) {}
+}
+
+function loadFromLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && Array.isArray(saved.levels) && saved.levels.length > 0) {
+      state.levels = saved.levels;
+      state.sourceFileName = saved.sourceFileName || 'Đã lưu';
+      if (Array.isArray(saved.personPresets) && saved.personPresets.length) state.personPresets = saved.personPresets;
+      if (saved.weights) {
+        const isOldDefault = Math.abs(saved.weights.c - 0.45) < 1e-6 &&
+                             Math.abs(saved.weights.dp - 0.25) < 1e-6 &&
+                             Math.abs(saved.weights.m - 0.30) < 1e-6;
+        state.weights = isOldDefault ? { c: 0.30, dp: 0.30, m: 0.40 } : saved.weights;
+      }
+    }
+  } catch (e) {}
+}
+
+function normalizeLevel(raw, idx) {
+  const mainW = Math.max(2, Math.min(8, parseInt(raw.mainW) || 4));
+  const mainH = Math.max(2, Math.min(8, parseInt(raw.mainH) || 4));
+  const waitW = Math.max(1, Math.min(8, parseInt(raw.waitW) || 6));
+  const waitH = Math.max(1, Math.min(3, parseInt(raw.waitH) || 2));
+  const cells = Array.isArray(raw.cells) ? raw.cells.map(c => ({ t: parseInt(c.t) || 0, f: parseInt(c.f) || 0 })) : [];
+  while (cells.length < mainW * mainH) cells.push({ t: CELL_TYPE.Seat, f: 0 });
+  const persons = Array.isArray(raw.persons) ? raw.persons.map(p => ({
+    name: String(p.name || 'Person'), trait: parseInt(p.trait) || 0,
+    gridId: parseInt(p.gridId) ?? 1, x: parseInt(p.x) || 0, y: parseInt(p.y) || 0,
+    conditions: Array.isArray(p.conditions) ? p.conditions.map(c => ({
+      type: parseInt(c.type) || 0, target: parseInt(c.target) || 0,
+      targetTrait: parseInt(c.targetTrait) || 0, foodTarget: parseInt(c.foodTarget) || 0
+    })) : []
+  })) : [];
+  return {
+    id: raw.id || raw.name || `Level_${idx + 1}`,
+    name: raw.name || `Level ${idx + 1}`,
+    levelMove: Math.max(1, parseInt(raw.levelMove) || 10),
+    mainW, mainH, waitW, waitH, cells: cells.slice(0, mainW * mainH), persons
+  };
+}
+
+function loadJsonText(text, fileName) {
+  const data = JSON.parse(text);
+  const rawList = Array.isArray(data) ? data : data.levels;
+  if (!Array.isArray(rawList) || !rawList.length) throw new Error('File JSON không có mảng "levels".');
+  state.levels = rawList.map(normalizeLevel);
+  if (Array.isArray(data.personPresets) && data.personPresets.length) {
+    state.personPresets = data.personPresets.map(p => ({ name: String(p.name || 'Person'), trait: parseInt(p.trait) || 0 }));
+  }
+  if (data.weights && typeof data.weights.c === 'number') {
+    state.weights = { c: data.weights.c, dp: data.weights.dp, m: data.weights.m };
+    syncWeightInputs();
+  }
+  state.sourceFileName = fileName || 'levels.json';
+  state.reportsCache.clear();
+  state.selectedLevelIdx = 0; state.selectedPersonIdx = 0; state.showSolution = false;
+  saveToLocal();
+  if (state.mode === 'play') initPlaytest();
+  toast(`Đã nạp ${state.levels.length} level từ ${state.sourceFileName}`);
+  renderAll();
+}
+
+function triggerImportJson() { document.getElementById('importFile').click(); }
+function handleImportJson(e) { const f = e.target.files[0]; if (f) readJsonFile(f); e.target.value = ''; }
+function readJsonFile(file) {
+  const r = new FileReader();
+  r.onload = () => { try { loadJsonText(r.result, file.name); } catch (err) { alert('Lỗi đọc JSON: ' + err.message); } };
+  r.readAsText(file);
+}
+
+function clearWorkspace() {
+  if (!confirm('Đóng danh sách hiện tại? Hãy Xuất JSON trước nếu cần lưu thay đổi.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state.levels = []; state.sourceFileName = ''; state.reportsCache.clear(); state.play = null;
+  renderAll();
+}
+
+function exportJson() {
+  if (!state.levels.length) return;
+  const out = {
+    exportedAt: new Date().toISOString(),
+    weights: state.weights,
+    personPresets: state.personPresets,
+    levels: state.levels.map((lv, i) => ({
+      order: i + 1, ...lv,
+      computedDifficulty: Number(getReport(lv).difficulty.toFixed(2)),
+      computedMinMoves: getReport(lv).minMoves
+    }))
+  };
+  downloadFile('levels-export.json', JSON.stringify(out, null, 2), 'application/json');
+  toast('Đã xuất levels-export.json');
+}
+
+function exportCsv() {
+  if (!state.levels.length) return;
+  const lines = ['Order,Level,Difficulty,C,T,O,Dp,L,H,Y,M,Bt,R,M*,LevelMove,S,P,W,Status,WaveWarning'];
+  state.levels.forEach((lv, i) => {
+    const r = getReport(lv);
+    lines.push([
+      i + 1, `"${lv.name}"`, r.difficulty.toFixed(2),
+      r.C.toFixed(3), r.T.toFixed(3), r.O.toFixed(3),
+      r.Dp.toFixed(3), r.L.toFixed(3), r.H.toFixed(3), r.Y.toFixed(3),
+      r.M.toFixed(3), r.Bt.toFixed(3), r.R.toFixed(3),
+      r.minMoves, r.levelMove, r.seatCount, r.personCount, r.waitCount,
+      getStatusText(r), checkWaveViolation(i) ? 'WaveCheck' : ''
+    ].join(','));
+  });
+  downloadFile('LevelDifficultyReport.csv', lines.join('\n'), 'text/csv');
+  toast('Đã xuất LevelDifficultyReport.csv');
+}
+
+function downloadFile(name, content, mime) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Global Drag & Drop JSON
+let fileDragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+    fileDragDepth++; document.getElementById('dragOverlay').classList.add('show');
+  }
+});
+window.addEventListener('dragleave', () => {
+  if (fileDragDepth > 0 && --fileDragDepth === 0) document.getElementById('dragOverlay').classList.remove('show');
+});
+window.addEventListener('dragover', e => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
+});
+window.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    e.preventDefault(); fileDragDepth = 0; document.getElementById('dragOverlay').classList.remove('show');
+    const f = e.dataTransfer.files[0];
+    if (f.name.toLowerCase().endsWith('.json') || f.type === 'application/json') readJsonFile(f);
+    else toast('Vui lòng chọn file .json');
+  }
+});
+
+// ============================================================
+// 6. ACTIONS & MUTATIONS
+// ============================================================
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById('tab-edit').classList.toggle('active', mode === 'edit');
+  document.getElementById('tab-play').classList.toggle('active', mode === 'play');
+  document.getElementById('tab-curve').classList.toggle('active', mode === 'curve');
+  if (mode === 'play') initPlaytest();
+  renderAll();
+}
+
+function selectLevel(idx) {
+  state.selectedLevelIdx = Math.max(0, Math.min(state.levels.length - 1, idx));
+  state.selectedPersonIdx = 0; state.showSolution = false;
+  if (state.mode === 'play') initPlaytest();
+  renderAll();
+}
+
+function moveLevel(idx, delta) {
+  const t = idx + delta;
+  if (t < 0 || t >= state.levels.length) return;
+  const [item] = state.levels.splice(idx, 1);
+  state.levels.splice(t, 0, item);
+  if (state.selectedLevelIdx === idx) state.selectedLevelIdx = t;
+  else if (state.selectedLevelIdx === t) state.selectedLevelIdx = idx;
+  saveToLocal(); renderAll();
+}
+
+function handleSortSelect(sel) {
+  const v = sel.value; sel.value = '';
+  if (v === 'diff') sortByDifficulty();
+  else if (v === 'wave') autoArrangeWaves();
+}
+
+function sortByDifficulty() {
+  if (state.levels.length <= 1) return;
+  const keepTut = state.levels.length > 2 && confirm('Giữ nguyên Level 1 & 2 (Tutorial) ở đầu và sắp xếp các level còn lại theo độ khó tăng dần?');
+  const head = keepTut ? state.levels.slice(0, 2) : [];
+  const rest = (keepTut ? state.levels.slice(2) : state.levels.slice()).sort((a, b) => getReport(a).difficulty - getReport(b).difficulty);
+  state.levels = head.concat(rest);
+  saveToLocal(); toast('Đã sắp xếp theo độ khó tăng dần'); renderAll();
+}
+
+function autoArrangeWaves() {
+  if (state.levels.length <= 7) { sortByDifficulty(); return; }
+  const tut = state.levels.slice(0, 2);
+  const pool = state.levels.slice(2).sort((a, b) => getReport(a).difficulty - getReport(b).difficulty);
+  const slots = pool.map((_, i) => ({ i, key: ((i + 2) % 5) * 1.35 + Math.floor((i + 2) / 5) }));
+  slots.sort((a, b) => a.key - b.key);
+  const arranged = new Array(pool.length);
+  for (let r = 0; r < pool.length; r++) arranged[slots[r].i] = pool[r];
+  state.levels = tut.concat(arranged);
+  saveToLocal(); toast('Đã tự xếp nhịp Wave 5 level'); renderAll();
+}
+
+function addNewLevel() {
+  const lv = {
+    id: 'Custom_' + Date.now(), name: 'Level ' + (state.levels.length + 1),
+    levelMove: 8, mainW: 4, mainH: 3, waitW: 4, waitH: 1,
+    cells: Array.from({ length: 12 }, () => ({ t: CELL_TYPE.Seat, f: 0 })),
+    persons: [
+      { name: 'Cooly', trait: 0, conditions: [{ type: 1, target: 0, targetTrait: 0, foodTarget: 7 }], gridId: 1, x: 0, y: 0 },
+      { name: 'Loudy', trait: 3, conditions: [{ type: 1, target: 1, targetTrait: 0, foodTarget: 0 }], gridId: 1, x: 1, y: 0 }
+    ]
+  };
+  lv.cells[5] = { t: CELL_TYPE.Food, f: 7 };
+  if (!state.sourceFileName) state.sourceFileName = 'Custom';
+  state.levels.push(lv);
+  state.selectedLevelIdx = state.levels.length - 1; state.selectedPersonIdx = 0;
+  saveToLocal(); if (state.mode === 'play') initPlaytest();
+  toast('Đã tạo level mới'); renderAll();
+}
+
+function duplicateCurrentLevel() {
+  if (!state.levels.length) return;
+  const copy = JSON.parse(JSON.stringify(state.levels[state.selectedLevelIdx]));
+  copy.name += ' (Copy)'; copy.id = 'Copy_' + Date.now();
+  state.levels.splice(state.selectedLevelIdx + 1, 0, copy);
+  state.selectedLevelIdx++; saveToLocal(); toast('Đã nhân bản level'); renderAll();
+}
+
+function deleteCurrentLevel() {
+  if (!state.levels.length) return;
+  if (!confirm(`Xóa "${state.levels[state.selectedLevelIdx].name}"?`)) return;
+  state.levels.splice(state.selectedLevelIdx, 1);
+  state.selectedLevelIdx = Math.max(0, Math.min(state.selectedLevelIdx, state.levels.length - 1));
+  saveToLocal(); renderAll();
+}
+
+function mutateLevel(fn) {
+  const lv = state.levels[state.selectedLevelIdx];
+  if (!lv) return;
+  fn(lv); invalidateReport(lv); saveToLocal(); renderAll();
+}
+
+function setLevelMove(val) {
+  const lv = state.levels[state.selectedLevelIdx];
+  if (!lv) return;
+  const minReq = getMinRequiredMoves(lv.persons.length);
+  val = Math.max(minReq, parseInt(val) || minReq);
+  mutateLevel(l => { l.levelMove = val; });
+  if (state.mode === 'play' && state.play && state.play.movesUsed === 0) { initPlaytest(); renderAll(); }
+}
+
+function enforceMinMovesAllLevels() {
+  let updated = 0;
+  for (const lv of state.levels) {
+    const minReq = getMinRequiredMoves(lv.persons.length);
+    if (lv.levelMove < minReq) {
+      lv.levelMove = minReq;
+      invalidateReport(lv);
+      updated++;
+    }
+  }
+  saveToLocal();
+  if (state.mode === 'play') initPlaytest();
+  toast(updated > 0 ? `Đã nâng LevelMove cho ${updated} level đạt tối thiểu P × 1.75` : 'Tất cả level đều đã đạt Move tối thiểu');
+  renderAll();
+}
+
+function findFreeSlotForNewPerson(lv) {
+  for (let y = 0; y < lv.waitH; y++)
+    for (let x = 0; x < lv.waitW; x++)
+      if (!lv.persons.some(p => p.gridId === GRID_ID.WaitGrid && p.x === x && p.y === y))
+        return { gridId: GRID_ID.WaitGrid, x, y };
+
+  for (let y = 0; y < lv.mainH; y++)
+    for (let x = 0; x < lv.mainW; x++) {
+      const cell = lv.cells[x + y * lv.mainW];
+      if (cell && cell.t === CELL_TYPE.Seat && !lv.persons.some(p => p.gridId === GRID_ID.MainGrid && p.x === x && p.y === y))
+        return { gridId: GRID_ID.MainGrid, x, y };
+    }
+
+  if (lv.waitW < 8) {
+    lv.waitW++;
+    return { gridId: GRID_ID.WaitGrid, x: lv.waitW - 1, y: 0 };
+  }
+  if (lv.waitH < 3) {
+    lv.waitH++;
+    return { gridId: GRID_ID.WaitGrid, x: 0, y: lv.waitH - 1 };
+  }
+  return null;
+}
+
+function findFreeWaitSlot(lv) {
+  for (let y = 0; y < lv.waitH; y++)
+    for (let x = 0; x < lv.waitW; x++)
+      if (!lv.persons.some(p => p.gridId === GRID_ID.WaitGrid && p.x === x && p.y === y)) return { x, y };
+  if (lv.waitW < 8) { lv.waitW++; return { x: lv.waitW - 1, y: 0 }; }
+  if (lv.waitH < 3) { lv.waitH++; return { x: 0, y: lv.waitH - 1 }; }
+  return { x: 0, y: 0 };
+}
+
+function resizeMainGrid(w, h) {
+  w = Math.max(2, Math.min(8, parseInt(w) || 4));
+  h = Math.max(2, Math.min(8, parseInt(h) || 4));
+  mutateLevel(lv => {
+    const nc = [];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        nc.push(x < lv.mainW && y < lv.mainH ? { ...lv.cells[x + y * lv.mainW] } : { t: CELL_TYPE.Seat, f: 0 });
+    lv.mainW = w; lv.mainH = h; lv.cells = nc;
+    for (const p of lv.persons) {
+      if (p.gridId === GRID_ID.MainGrid && (p.x >= w || p.y >= h)) {
+        const s = findFreeWaitSlot(lv); p.gridId = GRID_ID.WaitGrid; p.x = s.x; p.y = s.y;
+      }
+    }
+  });
+}
+
+function resizeWaitGrid(w, h) {
+  w = Math.max(1, Math.min(8, parseInt(w) || 4));
+  h = Math.max(1, Math.min(3, parseInt(h) || 2));
+  mutateLevel(lv => { lv.waitW = w; lv.waitH = h; });
+}
+
+// Edit Mode Board Interactions (Drag-and-drop person OR Paint cell)
+let editDragPersonIdx = null;
+function onEditPersonDragStart(e, pIdx) {
+  if (state.editTool !== 'select') { e.preventDefault(); return; }
+  editDragPersonIdx = pIdx;
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onEditCellDrop(e, gridId, x, y) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (editDragPersonIdx === null) return;
+  const lv = state.levels[state.selectedLevelIdx];
+  if (gridId === GRID_ID.MainGrid && lv.cells[x + y * lv.mainW].t !== CELL_TYPE.Seat) { editDragPersonIdx = null; return; }
+  const srcIdx = editDragPersonIdx;
+  editDragPersonIdx = null;
+  mutateLevel(l => {
+    const src = l.persons[srcIdx];
+    const dst = l.persons.find((p, i) => i !== srcIdx && p.gridId === gridId && p.x === x && p.y === y);
+    const og = src.gridId, ox = src.x, oy = src.y;
+    src.gridId = gridId; src.x = x; src.y = y;
+    if (dst) { dst.gridId = og; dst.x = ox; dst.y = oy; }
+    state.selectedPersonIdx = srcIdx;
+  });
+}
+
+function onEditCellClick(gridId, x, y) {
+  const lv = state.levels[state.selectedLevelIdx];
+  const occIdx = lv.persons.findIndex(p => p.gridId === gridId && p.x === x && p.y === y);
+
+  if (state.editTool === 'select') {
+    if (occIdx !== -1) {
+      state.selectedPersonIdx = occIdx;
+      state.inspectorTab = 'person';
+      renderAll();
+    }
+    return;
+  }
+
+  // Paint mode (MainGrid only)
+  if (gridId !== GRID_ID.MainGrid) return;
+  mutateLevel(l => {
+    const idx = x + y * l.mainW;
+    if (state.paintBrush.kind === 'seat') l.cells[idx] = { t: CELL_TYPE.Seat, f: 0 };
+    else if (state.paintBrush.kind === 'block') l.cells[idx] = { t: CELL_TYPE.Block, f: 0 };
+    else if (state.paintBrush.kind === 'food') l.cells[idx] = { t: CELL_TYPE.Food, f: state.paintBrush.foodId };
+
+    if (l.cells[idx].t !== CELL_TYPE.Seat) {
+      for (const p of l.persons) {
+        if (p.gridId === GRID_ID.MainGrid && p.x === x && p.y === y) {
+          const s = findFreeWaitSlot(l); p.gridId = GRID_ID.WaitGrid; p.x = s.x; p.y = s.y;
+        }
+      }
+    }
+  });
+}
+
+// ============================================================
+// 7. RENDERING
+// ============================================================
+function syncWeightInputs() {
+  document.getElementById('wC').value = state.weights.c;
+  document.getElementById('wDp').value = state.weights.dp;
+  document.getElementById('wM').value = state.weights.m;
+}
+function onWeightsChanged() {
+  state.weights = {
+    c: parseFloat(document.getElementById('wC').value) || 0,
+    dp: parseFloat(document.getElementById('wDp').value) || 0,
+    m: parseFloat(document.getElementById('wM').value) || 0
+  };
+  state.reportsCache.clear(); saveToLocal(); renderAll();
+}
+
+function toggleMoreMenu(e) {
+  e.stopPropagation();
+  document.getElementById('moreMenu').classList.toggle('open');
+}
+function toggleBoosterMenu(e) {
+  e.stopPropagation();
+  const m = document.getElementById('boosterMenu');
+  if (m) m.classList.toggle('open');
+}
+function closeMenus() {
+  document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+}
+window.addEventListener('click', closeMenus);
+
+function renderSidebar() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  document.getElementById('lvCount').textContent = state.levels.length;
+  let bad = 0, warn = 0, html = '';
+
+  state.levels.forEach((lv, i) => {
+    const r = getReport(lv);
+    const isBad = !r.isValid || !r.isSolvable || !r.isSolvableWithinMoves || !r.meetsMinMoveRule;
+    const isWarn = !isBad && checkWaveViolation(i);
+    if (isBad) bad++; else if (isWarn) warn++;
+    if (q && !lv.name.toLowerCase().includes(q) && !String(i + 1).includes(q)) return;
+
+    const stCls = isBad ? 'st-bad' : (isWarn ? 'st-warn' : 'st-ok');
+    html += `
+      <div class="lv-row ${stCls} ${i === state.selectedLevelIdx ? 'active' : ''}"
+           draggable="true" onclick="selectLevel(${i})"
+           ondragstart="state.dragLevelIdx=${i};this.classList.add('dragging')"
+           ondragover="event.preventDefault()"
+           ondrop="onLvDrop(event, ${i})"
+           ondragend="state.dragLevelIdx=null;this.classList.remove('dragging')">
+        <span class="lv-num" title="Kéo để đổi thứ tự">${i + 1}</span>
+        <div style="min-width:0">
+          <div class="lv-title">${escapeHtml(lv.name)}</div>
+          <div class="lv-meta">M* ${r.isSolvable ? r.minMoves : '?'} / ${r.levelMove} · ${r.personCount}P</div>
+        </div>
+        <div class="lv-right">
+          <span class="lv-score" style="color:${diffColor(r.difficulty)}">${r.difficulty.toFixed(1)}</span>
+          <div class="lv-arrows" onclick="event.stopPropagation()">
+            <button onclick="moveLevel(${i}, -1)" title="Lên">▲</button>
+            <button onclick="moveLevel(${i}, 1)" title="Xuống">▼</button>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('levelList').innerHTML = html;
+  const parts = [];
+  if (bad) parts.push(`<span style="color:var(--red)">${bad} lỗi</span>`);
+  if (warn) parts.push(`<span style="color:var(--amber)">${warn} wave</span>`);
+  document.getElementById('statusSummary').innerHTML = parts.length ? parts.join(' · ') : `<span style="color:var(--green)">Ổn định</span>`;
+}
+
+function onLvDrop(e, targetIdx) {
+  e.preventDefault();
+  if (state.dragLevelIdx === null || state.dragLevelIdx === targetIdx) return;
+  const from = state.dragLevelIdx;
+  const [item] = state.levels.splice(from, 1);
+  state.levels.splice(targetIdx, 0, item);
+  if (state.selectedLevelIdx === from) state.selectedLevelIdx = targetIdx;
+  state.dragLevelIdx = null; saveToLocal(); renderAll();
+}
+
+function renderPersonToken(p, playState, draggableAttr) {
+  const tr = TRAITS[p.trait] || TRAITS[0];
+  let stCls = '', dotHtml = '';
+  if (playState) {
+    stCls = playState === 'happy' ? 'st-happy' : (playState === 'angry' ? 'st-angry' : '');
+    const sym = playState === 'happy' ? '✓' : (playState === 'angry' ? '!' : '');
+    dotHtml = `<span class="person-dot ${playState}">${sym}</span>`;
+  }
+  const cnt = (p.conditions || []).length;
+  return `
+    <div class="person ${stCls}" style="border-color:${tr.color}" ${draggableAttr || ''}>
+      <span class="person-name">${escapeHtml(p.name)}</span>
+      <span class="person-trait-sub" style="color:${tr.color}">${tr.name}</span>
+      ${dotHtml}
+      ${cnt ? `<span class="person-badge-cnt">${cnt}</span>` : ''}
+    </div>`;
+}
+
+function renderWelcome(el) {
+  el.innerHTML = `
+    <div class="welcome">
+      <div class="drop-box">
+        <h2>Nhập file JSON để bắt đầu</h2>
+        <p>Kéo thả file <span class="code-tag">levels-export.json</span> vào đây hoặc chọn từ máy.<br/>Trong Unity, vào <span class="code-tag">Tools → Export All Levels to JSON...</span> để xuất dữ liệu mới nhất.</p>
+        <div class="row" style="margin-top:4px;gap:10px">
+          <button class="btn btn-primary" style="padding:8px 18px" onclick="triggerImportJson()">Chọn file JSON</button>
+          <button class="btn" style="padding:8px 14px" onclick="addNewLevel()">Tạo level trống</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEditCenter(el) {
+  const lv = state.levels[state.selectedLevelIdx];
+  const rep = getReport(lv);
+  const solMap = new Map();
+  if (state.showSolution && rep.solution) {
+    rep.solution.forEach((sIdx, pIdx) => {
+      const pos = rep.seats[sIdx];
+      if (pos) solMap.set(`${pos.x},${pos.y}`, lv.persons[pIdx].name);
+    });
+  }
+
+  let paintHtml = '';
+  if (state.editTool === 'paint') {
+    const b = state.paintBrush;
+    paintHtml = `
+      <div class="paint-strip">
+        <span class="hint-text" style="margin-right:4px">Cọ vẽ:</span>
+        <button class="chip-btn ${b.kind === 'seat' ? 'active' : ''}" onclick="state.paintBrush={kind:'seat'};renderCenter()">Ghế (Seat)</button>
+        <button class="chip-btn ${b.kind === 'block' ? 'active' : ''}" onclick="state.paintBrush={kind:'block'};renderCenter()">Chặn (Block)</button>
+        <span style="width:1px;height:18px;background:var(--border-strong);margin:0 4px"></span>
+        ${FOODS.slice(1).map(f => `
+          <button class="chip-btn ${b.kind === 'food' && b.foodId === f.id ? 'active' : ''}"
+                  onclick="state.paintBrush={kind:'food',foodId:${f.id}};renderCenter()">${f.emoji} ${f.name}</button>
+        `).join('')}
+      </div>`;
+  }
+
+  let gridSettingsHtml = '';
+  if (state.showGridSettings) {
+    gridSettingsHtml = `
+      <div class="paint-strip row-between">
+        <div class="row row-wrap" style="gap:10px">
+          <label class="row"><span class="hint-text">Tên</span>
+            <input type="text" value="${escapeHtml(lv.name)}" style="width:130px" onchange="mutateLevel(l => l.name = this.value)">
+          </label>
+          <label class="row"><span class="hint-text">MainGrid</span>
+            <input type="number" min="2" max="8" value="${lv.mainW}" style="width:48px" onchange="resizeMainGrid(this.value, ${lv.mainH})"> ×
+            <input type="number" min="2" max="8" value="${lv.mainH}" style="width:48px" onchange="resizeMainGrid(${lv.mainW}, this.value)">
+          </label>
+          <label class="row"><span class="hint-text">WaitGrid</span>
+            <input type="number" min="1" max="8" value="${lv.waitW}" style="width:48px" onchange="resizeWaitGrid(this.value, ${lv.waitH})"> ×
+            <input type="number" min="1" max="3" value="${lv.waitH}" style="width:48px" onchange="resizeWaitGrid(${lv.waitW}, this.value)">
+          </label>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="deleteCurrentLevel()">Xóa level</button>
+      </div>`;
+  }
+
+  let mainCells = '';
+  for (let y = 0; y < lv.mainH; y++) {
+    for (let x = 0; x < lv.mainW; x++) {
+      const cell = lv.cells[x + y * lv.mainW] || { t: CELL_TYPE.Block, f: 0 };
+      const pIdx = lv.persons.findIndex(p => p.gridId === GRID_ID.MainGrid && p.x === x && p.y === y);
+      const cls = ['cell', cell.t === CELL_TYPE.Seat ? 'seat' : (cell.t === CELL_TYPE.Food ? 'food' : 'block')];
+      if (pIdx !== -1 && pIdx === state.selectedPersonIdx) cls.push('selected');
+      const solName = solMap.get(`${x},${y}`);
+      if (solName) cls.push('hint-cell');
+
+      let inner = `<span class="cell-xy">${x},${y}</span>`;
+      if (cell.t === CELL_TYPE.Food) {
+        const f = FOODS[cell.f] || FOODS[0];
+        inner += `<span class="food-icon">${f.emoji}</span><span class="food-lbl">${f.name}</span>`;
+      } else if (pIdx !== -1) {
+        inner += renderPersonToken(lv.persons[pIdx], null, `draggable="true" ondragstart="onEditPersonDragStart(event, ${pIdx})"`);
+      }
+      if (solName) inner += `<div class="sol-pill">${escapeHtml(solName)}</div>`;
+
+      const drop = cell.t === CELL_TYPE.Seat
+        ? `ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="onEditCellDrop(event, 0, ${x}, ${y})"` : '';
+      mainCells += `<div class="${cls.join(' ')}" onclick="onEditCellClick(0, ${x}, ${y})" ${drop}>${inner}</div>`;
+    }
+  }
+
+  let waitCells = '';
+  for (let y = 0; y < lv.waitH; y++) {
+    for (let x = 0; x < lv.waitW; x++) {
+      const pIdx = lv.persons.findIndex(p => p.gridId === GRID_ID.WaitGrid && p.x === x && p.y === y);
+      const cls = ['cell', 'wait-seat'];
+      if (pIdx !== -1 && pIdx === state.selectedPersonIdx) cls.push('selected');
+      let inner = `<span class="cell-xy">W${x},${y}</span>`;
+      if (pIdx !== -1) inner += renderPersonToken(lv.persons[pIdx], null, `draggable="true" ondragstart="onEditPersonDragStart(event, ${pIdx})"`);
+      const drop = `ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="onEditCellDrop(event, 1, ${x}, ${y})"`;
+      waitCells += `<div class="${cls.join(' ')}" onclick="onEditCellClick(1, ${x}, ${y})" ${drop}>${inner}</div>`;
+    }
+  }
+
+  el.innerHTML = `
+    <div class="center-inner">
+      <div class="board-toolbar">
+        <div class="row">
+          <div class="seg-tabs">
+            <button class="seg-tab ${state.editTool === 'select' ? 'active' : ''}" onclick="state.editTool='select';renderCenter()">Chọn & Kéo người</button>
+            <button class="seg-tab ${state.editTool === 'paint' ? 'active' : ''}" onclick="state.editTool='paint';renderCenter()">Vẽ ô bàn</button>
+          </div>
+          <button class="btn btn-sm" onclick="addPersonQuick()">+ Thêm người</button>
+          <button class="btn btn-sm ${state.showGridSettings ? 'btn-active' : ''}" onclick="state.showGridSettings=!state.showGridSettings;renderCenter()">Cấu hình lưới</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm ${state.showSolution ? 'btn-active' : ''}" onclick="state.showSolution=!state.showSolution;renderCenter()" ${rep.isSolvable ? '' : 'disabled'}>
+            ${state.showSolution ? 'Ẩn lời giải' : 'Xem lời giải'}
+          </button>
+          <button class="btn btn-sm btn-primary" onclick="setMode('play')">Chơi thử</button>
+        </div>
+      </div>
+
+      ${gridSettingsHtml}
+      ${paintHtml}
+
+      <div class="stage">
+        <div>
+          <div class="grid-caption">Main Grid (${lv.mainW} × ${lv.mainH}) · ${rep.seatCount} ghế, ${rep.foodCount} món ăn</div>
+          <div class="board-grid" style="grid-template-columns: repeat(${lv.mainW}, 68px)">${mainCells}</div>
+        </div>
+        <div>
+          <div class="grid-caption">Wait Grid (${lv.waitW} × ${lv.waitH}) · ${rep.waitCount} người chờ</div>
+          <div class="board-grid" style="grid-template-columns: repeat(${lv.waitW}, 68px)">${waitCells}</div>
+        </div>
+        <div class="hint-text">
+          ${state.editTool === 'select'
+            ? 'Kéo thả nhân vật để đổi vị trí bắt đầu. Click nhân vật để chỉnh điều kiện bên phải.'
+            : 'Click vào các ô trong Main Grid để vẽ ghế, ô chặn hoặc món ăn.'}
+        </div>
+      </div>
+    </div>`;
+}
+
+let playDragId = null, hoveredPlayId = null;
+function onPlayDragStart(e, id) { playDragId = id; e.dataTransfer.effectAllowed = 'move'; }
+function onPlayDrop(e, g, x, y) {
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  if (playDragId !== null) { playMovePerson(playDragId, g, x, y); playDragId = null; }
+}
+function onPlayCellClick(g, x, y) {
+  const play = state.play;
+  if (!play || play.outcome) return;
+  const occ = play.persons.find(p => p.gridId === g && p.x === x && p.y === y);
+  if (play.removeMode) {
+    if (occ) { occ.conditions = []; play.removeMode = false; evaluatePlaytest(); toast(`Đã xóa điều kiện của ${occ.name}`); renderAll(); }
+    return;
+  }
+  if (play.selectedPersonId === null) {
+    if (occ) { play.selectedPersonId = occ.id; hoveredPlayId = occ.id; renderAll(); }
+  } else if (occ && occ.id === play.selectedPersonId) {
+    play.selectedPersonId = null; renderAll();
+  } else {
+    playMovePerson(play.selectedPersonId, g, x, y);
+  }
+}
+
+function renderPlaytestCenter(el) {
+  const lv = state.levels[state.selectedLevelIdx], rep = getReport(lv), play = state.play;
+  if (!play) return;
+  const happy = play.persons.filter(p => p.state === 'happy').length, total = play.persons.length;
+
+  let outcomeHtml = '';
+  if (play.outcome === 'won') {
+    const note = rep.isSolvable && play.movesUsed <= rep.minMoves ? 'Đạt tối ưu (M*)' : `Tối ưu M* = ${rep.minMoves}`;
+    outcomeHtml = `
+      <div class="outcome-bar win">
+        <span>Hoàn thành level trong ${play.movesUsed} bước (${note})</span>
+        <div class="row">
+          <button class="btn btn-sm" onclick="initPlaytest();renderAll()">Chơi lại</button>
+          ${state.selectedLevelIdx < state.levels.length - 1 ? `<button class="btn btn-sm btn-primary" onclick="selectLevel(${state.selectedLevelIdx + 1})">Level tiếp theo</button>` : ''}
+        </div>
+      </div>`;
+  } else if (play.outcome === 'lost') {
+    outcomeHtml = `
+      <div class="outcome-bar lose">
+        <span>Hết bước đi — còn ${total - happy} nhân vật chưa thỏa điều kiện</span>
+        <div class="row">
+          <button class="btn btn-sm" onclick="playMoreMoves()">+5 bước</button>
+          <button class="btn btn-sm" onclick="playUndo()">Hoàn tác</button>
+          <button class="btn btn-sm" onclick="initPlaytest();renderAll()">Chơi lại</button>
+        </div>
+      </div>`;
+  }
+
+  let mainCells = '';
+  for (let y = 0; y < lv.mainH; y++) {
+    for (let x = 0; x < lv.mainW; x++) {
+      const cell = lv.cells[x + y * lv.mainW] || { t: CELL_TYPE.Block, f: 0 };
+      const p = play.persons.find(pr => pr.gridId === GRID_ID.MainGrid && pr.x === x && pr.y === y);
+      const cls = ['cell', cell.t === CELL_TYPE.Seat ? 'seat' : (cell.t === CELL_TYPE.Food ? 'food' : 'block')];
+      if (p && p.id === play.selectedPersonId) cls.push('selected');
+      if (play.hintMove && play.hintMove.x === x && play.hintMove.y === y) cls.push('hint-cell');
+
+      let inner = `<span class="cell-xy">${x},${y}</span>`;
+      if (cell.t === CELL_TYPE.Food) {
+        const f = FOODS[cell.f] || FOODS[0];
+        inner += `<span class="food-icon">${f.emoji}</span><span class="food-lbl">${f.name}</span>`;
+      } else if (p) {
+        inner += renderPersonToken(p, p.state, `draggable="true" ondragstart="onPlayDragStart(event, ${p.id})" onmouseenter="hoveredPlayId=${p.id};renderInspector()"`);
+      }
+      if (play.hintMove && play.hintMove.x === x && play.hintMove.y === y) {
+        const hp = play.persons.find(pr => pr.id === play.hintMove.personId);
+        inner += `<div class="sol-pill">${hp ? escapeHtml(hp.name) : ''}</div>`;
+      }
+      const drop = cell.t === CELL_TYPE.Seat
+        ? `ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="onPlayDrop(event, 0, ${x}, ${y})"` : '';
+      mainCells += `<div class="${cls.join(' ')}" onclick="onPlayCellClick(0, ${x}, ${y})" ${drop}>${inner}</div>`;
+    }
+  }
+
+  let waitCells = '';
+  for (let y = 0; y < lv.waitH; y++) {
+    for (let x = 0; x < lv.waitW; x++) {
+      const p = play.persons.find(pr => pr.gridId === GRID_ID.WaitGrid && pr.x === x && pr.y === y);
+      const cls = ['cell', 'wait-seat'];
+      if (p && p.id === play.selectedPersonId) cls.push('selected');
+      let inner = `<span class="cell-xy">W${x},${y}</span>`;
+      if (p) inner += renderPersonToken(p, p.state, `draggable="true" ondragstart="onPlayDragStart(event, ${p.id})" onmouseenter="hoveredPlayId=${p.id};renderInspector()"`);
+      const drop = `ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="onPlayDrop(event, 1, ${x}, ${y})"`;
+      waitCells += `<div class="${cls.join(' ')}" onclick="onPlayCellClick(1, ${x}, ${y})" ${drop}>${inner}</div>`;
+    }
+  }
+
+  el.innerHTML = `
+    <div class="center-inner">
+      <div class="play-bar">
+        <div class="stat-group">
+          <div class="stat-item">
+            <span class="stat-val" style="color:${play.movesLeft <= 2 ? 'var(--red)' : 'var(--text)'}">${play.movesLeft}</span>
+            <span class="stat-lbl">Bước còn lại</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val">${play.movesUsed} <span style="font-size:12px;color:var(--text-3);font-weight:500">/ M* ${rep.isSolvable ? rep.minMoves : '?'}</span></span>
+            <span class="stat-lbl">Đã đi</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val" style="color:${happy === total ? 'var(--green)' : 'var(--text)'}">${happy}/${total}</span>
+            <span class="stat-lbl">Hài lòng</span>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="playUndo()" ${play.history.length ? '' : 'disabled'}>Hoàn tác</button>
+          <button class="btn btn-sm" onclick="playHint()">Gợi ý</button>
+          <div class="menu-wrap">
+            <button class="btn btn-sm ${play.removeMode ? 'btn-active' : ''}" onclick="toggleBoosterMenu(event)">Booster ▾</button>
+            <div class="dropdown" id="boosterMenu">
+              <button class="dropdown-item" onclick="playMoreMoves();closeMenus()">+5 bước đi</button>
+              <button class="dropdown-item" onclick="state.play.removeMode=!state.play.removeMode;closeMenus();renderAll()">
+                ${play.removeMode ? 'Hủy xóa điều kiện' : 'Xóa điều kiện 1 nhân vật'}
+              </button>
+            </div>
+          </div>
+          <button class="btn btn-sm" onclick="initPlaytest();renderAll()">Chơi lại</button>
+        </div>
+      </div>
+
+      ${outcomeHtml}
+      ${play.removeMode ? `<div class="err-banner" style="background:var(--amber-soft);border-color:rgba(245,158,11,0.4);color:#fde68a">Click vào một nhân vật để xóa toàn bộ điều kiện của họ.</div>` : ''}
+
+      <div class="stage">
+        <div>
+          <div class="grid-caption">Main Grid</div>
+          <div class="board-grid" style="grid-template-columns: repeat(${lv.mainW}, 68px)">${mainCells}</div>
+        </div>
+        <div>
+          <div class="grid-caption">Hàng chờ (đổi chỗ trong hàng chờ không tốn bước)</div>
+          <div class="board-grid" style="grid-template-columns: repeat(${lv.waitW}, 68px)">${waitCells}</div>
+        </div>
+        <div class="hint-text">Kéo thả hoặc click nhân vật rồi click ghế để di chuyển / hoán đổi. Di chuột lên nhân vật để xem điều kiện.</div>
+      </div>
+    </div>`;
+}
+
+function renderInspector() {
+  if (state.mode === 'curve' || !state.levels.length) return;
+  const el = document.getElementById('rightInspector');
+  const lv = state.levels[state.selectedLevelIdx], rep = getReport(lv);
+  const isBad = !rep.isValid || !rep.isSolvable || !rep.isSolvableWithinMoves || !rep.meetsMinMoveRule;
+  const isWarn = !isBad && checkWaveViolation(state.selectedLevelIdx);
+  const pillCls = isBad ? 'pill-bad' : (isWarn ? 'pill-warn' : 'pill-ok');
+  const pillTxt = isBad ? getStatusText(rep) : (isWarn ? 'Cảnh báo Wave' : 'Hợp lệ');
+  const minReq = getMinRequiredMoves(lv.persons.length);
+  const maxSlider = Math.max(30, lv.levelMove + 10, minReq + 15, (rep.minMoves || 1) + 15);
+  const baseMove = Math.max(rep.minMoves || 1, minReq);
+
+  const headHtml = `
+    <div class="inspector-head">
+      <div class="score-row">
+        <div>
+          <div class="hint-text" style="margin-bottom:2px">Độ khó · #${state.selectedLevelIdx + 1} ${escapeHtml(lv.name)}</div>
+          <span class="score-num" style="color:${diffColor(rep.difficulty)}">${rep.difficulty.toFixed(1)}</span>
+          <span class="hint-text"> / 100</span>
+        </div>
+        <span class="pill ${pillCls}">${pillTxt}</span>
+      </div>
+      ${rep.validationErrors.length ? `<div class="err-banner">${rep.validationErrors.map(escapeHtml).join('<br>')}</div>` : ''}
+      <div class="move-box">
+        <div class="row row-between">
+          <span style="font-weight:600;font-size:12px">Số bước (LevelMove)</span>
+          <span style="font-size:12px"><strong>${lv.levelMove}</strong> <span class="hint-text">(Tối thiểu ${minReq} · M* ${rep.isSolvable ? rep.minMoves : '—'})</span></span>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="setLevelMove(${Math.max(minReq, lv.levelMove - 1)})" ${lv.levelMove <= minReq ? 'disabled' : ''}>−</button>
+          <input type="range" min="${minReq}" max="${maxSlider}" value="${Math.max(minReq, lv.levelMove)}" style="flex:1" oninput="setLevelMove(parseInt(this.value))">
+          <button class="btn btn-sm" onclick="setLevelMove(${lv.levelMove + 1})">+</button>
+        </div>
+        ${lv.levelMove < minReq ? `<button class="btn btn-sm btn-primary" onclick="setLevelMove(${minReq})">Đặt về mức tối thiểu (${minReq} bước)</button>` : ''}
+        ${rep.isSolvable ? `
+        <div class="row" style="gap:5px">
+          <button class="chip-btn" style="flex:1" onclick="setLevelMove(${baseMove})">Khó (${baseMove})</button>
+          <button class="chip-btn" style="flex:1" onclick="setLevelMove(${baseMove + 2})">Vừa (${baseMove + 2})</button>
+          <button class="chip-btn" style="flex:1" onclick="setLevelMove(${baseMove + 5})">Dễ (${baseMove + 5})</button>
+        </div>` : ''}
+      </div>
+    </div>`;
+
+  if (state.mode === 'play' && state.play) {
+    const play = state.play;
+    const focusP = play.persons.find(p => p.id === (play.selectedPersonId ?? hoveredPlayId)) || play.persons[0];
+    el.innerHTML = `
+      ${headHtml}
+      <div class="inspector-body">
+        ${focusP ? `
+        <div>
+          <div class="section-lbl">Đang xem · ${escapeHtml(focusP.name)} (${TRAITS[focusP.trait].name})</div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            ${focusP.conditions.length ? focusP.conditions.map((c, ci) => {
+              const sat = focusP.condSat[ci];
+              return `<div class="cond-item ${sat ? 'sat' : 'unsat'}">
+                <span><span class="dot-ind" style="background:${sat ? 'var(--green)' : 'var(--red)'}"></span>${condToLabel(c)}</span>
+                <span class="hint-text">${sat ? 'Đạt' : 'Chưa'}</span>
+              </div>`;
+            }).join('') : `<div class="hint-text">Không có điều kiện</div>`}
+          </div>
+        </div>` : ''}
+        <div>
+          <div class="section-lbl">Tất cả nhân vật (${play.persons.length})</div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            ${play.persons.map(p => {
+              const col = p.state === 'happy' ? 'var(--green)' : (p.state === 'angry' ? 'var(--red)' : 'var(--text-3)');
+              return `<div class="cond-item" style="cursor:pointer" onclick="hoveredPlayId=${p.id};renderInspector()">
+                <span><span class="dot-ind" style="background:${col}"></span><strong>${escapeHtml(p.name)}</strong> <span class="hint-text">${TRAITS[p.trait].name}</span></span>
+                <span class="hint-text">${p.conditions.length} đk</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // Edit Mode: Tabbed Inspector (Nhân vật | Phân tích)
+  const tabsHtml = `
+    <div class="sub-tabs">
+      <button class="sub-tab ${state.inspectorTab === 'person' ? 'active' : ''}" onclick="state.inspectorTab='person';renderInspector()">Nhân vật (${lv.persons.length})</button>
+      <button class="sub-tab ${state.inspectorTab === 'metrics' ? 'active' : ''}" onclick="state.inspectorTab='metrics';renderInspector()">Phân tích độ khó</button>
+    </div>`;
+
+  let bodyHtml = '';
+  if (state.inspectorTab === 'person') {
+    const p = lv.persons[state.selectedPersonIdx];
+    bodyHtml = `
+      <div>
+        <div class="row row-between" style="margin-bottom:8px">
+          <span class="section-lbl" style="margin:0">Chọn nhân vật</span>
+          <button class="btn btn-sm" onclick="addPersonQuick()">+ Thêm</button>
+        </div>
+        <div class="row row-wrap" style="gap:5px">
+          ${lv.persons.map((pr, idx) => `
+            <button class="chip-btn ${idx === state.selectedPersonIdx ? 'active' : ''}"
+                    style="border-left:3px solid ${TRAITS[pr.trait].color}"
+                    onclick="state.selectedPersonIdx=${idx};renderAll()">${escapeHtml(pr.name)}</button>
+          `).join('')}
+        </div>
+      </div>
+      ${p ? renderPersonEditor(p, state.selectedPersonIdx) : '<div class="hint-text">Chưa có nhân vật.</div>'}
+    `;
+  } else {
+    bodyHtml = `
+      <div>
+        <div class="section-lbl">Thành phần công thức</div>
+        ${renderMetricBar('Condition (C)', rep.C, `T ${rep.T.toFixed(2)} · O ${rep.O.toFixed(2)}`, '#38bdf8')}
+        ${renderMetricBar('Dependency (Dp)', rep.Dp, `L ${rep.L.toFixed(2)} · H ${rep.H.toFixed(2)} · Y ${rep.Y.toFixed(2)}`, '#a855f7')}
+        ${renderMetricBar('Move Pressure (M)', rep.M, `Bt ${rep.Bt.toFixed(2)} · R ${rep.R.toFixed(2)}`, '#f59e0b')}
+      </div>
+      <div>
+        <div class="section-lbl">Chi tiết từng nhân vật</div>
+        <table>
+          <thead><tr><th>Tên</th><th>Ri</th><th>Ti</th><th>Dep</th><th>Cyc</th></tr></thead>
+          <tbody>
+            ${rep.personDetails.map((d, idx) => `
+              <tr style="cursor:pointer" onclick="state.selectedPersonIdx=${idx};state.inspectorTab='person';renderAll()">
+                <td><span class="dot-ind" style="background:${TRAITS[d.trait].color}"></span>${escapeHtml(d.personName)}</td>
+                <td>${d.ri.toFixed(2)}</td><td>${d.ti.toFixed(2)}</td>
+                <td>${d.depth === null ? '∞' : d.depth}</td>
+                <td>${d.inCycle ? '<span style="color:var(--red)">Có</span>' : '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  el.innerHTML = `${headHtml}${tabsHtml}<div class="inspector-body">${bodyHtml}</div>`;
+}
+
+function renderMetricBar(label, val, sub, color) {
+  const pct = Math.min(100, Math.max(0, val * 100));
+  return `
+    <div class="metric">
+      <div class="metric-top"><span>${label} <strong>${val.toFixed(3)}</strong></span><span class="hint-text">${sub}</span></div>
+      <div class="bar"><div style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+}
+
+function renderPersonEditor(p, pIdx) {
+  const presets = state.personPresets.map((pr, i) =>
+    `<option value="${i}" ${pr.name === p.name && pr.trait === p.trait ? 'selected' : ''}>${pr.name} (${TRAITS[pr.trait].name})</option>`
+  ).join('');
+  const traits = TRAITS.map(t => `<option value="${t.id}" ${t.id === p.trait ? 'selected' : ''}>${t.name}</option>`).join('');
+
+  return `
+    <div style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border)">
+      <div class="row">
+        <select style="flex:1" onchange="applyPreset(${pIdx}, parseInt(this.value))">
+          <option value="-1">Chọn preset...</option>${presets}
+        </select>
+        <button class="btn btn-sm btn-danger" onclick="deletePerson(${pIdx})">Xóa</button>
+      </div>
+      <div class="row">
+        <input type="text" value="${escapeHtml(p.name)}" style="flex:1" onchange="mutateLevel(l => l.persons[${pIdx}].name = this.value)">
+        <select onchange="mutateLevel(l => l.persons[${pIdx}].trait = parseInt(this.value))">${traits}</select>
+      </div>
+      <div class="row row-between">
+        <span class="hint-text">Vị trí: ${p.gridId === 0 ? 'MainGrid' : 'WaitGrid'} (${p.x}, ${p.y})</span>
+        ${p.gridId === 0 ? `<button class="btn btn-sm" onclick="movePersonToWait(${pIdx})">Đưa về hàng chờ</button>` : ''}
+      </div>
+      <div>
+        <div class="section-lbl">Điều kiện (${p.conditions.length})</div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">
+          ${p.conditions.length ? p.conditions.map((c, ci) => `
+            <div class="cond-item">
+              <span><span class="dot-ind" style="background:${c.type === 1 ? 'var(--green)' : 'var(--red)'}"></span>${condToLabel(c)}</span>
+              <button class="btn btn-ghost btn-sm" style="padding:1px 6px" onclick="mutateLevel(l => l.persons[${pIdx}].conditions.splice(${ci}, 1))">×</button>
+            </div>`).join('') : '<div class="hint-text">Chưa có điều kiện</div>'}
+        </div>
+        <div class="row" style="gap:5px">
+          <select id="cType" style="width:66px"><option value="1">Thích</option><option value="0">Ghét</option></select>
+          <select id="cTarget" style="width:74px" onchange="syncCondValueOpts()"><option value="0">Món ăn</option><option value="1">Người</option></select>
+          <select id="cVal" style="flex:1;min-width:0">${FOODS.map(f => `<option value="${f.id}">${f.name}</option>`).join('')}</select>
+          <button class="btn btn-sm btn-primary" onclick="addCond(${pIdx})">Thêm</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function syncCondValueOpts() {
+  const t = parseInt(document.getElementById('cTarget').value);
+  document.getElementById('cVal').innerHTML = t === 0
+    ? FOODS.map(f => `<option value="${f.id}">${f.name}</option>`).join('')
+    : TRAITS.map(tr => `<option value="${tr.id}">${tr.name}</option>`).join('');
+}
+function addCond(pIdx) {
+  const type = parseInt(document.getElementById('cType').value);
+  const target = parseInt(document.getElementById('cTarget').value);
+  const val = parseInt(document.getElementById('cVal').value);
+  mutateLevel(l => l.persons[pIdx].conditions.push({
+    type, target, targetTrait: target === 1 ? val : 0, foodTarget: target === 0 ? val : 0
+  }));
+}
+function applyPreset(pIdx, idx) {
+  if (idx < 0 || !state.personPresets[idx]) return;
+  const pr = state.personPresets[idx];
+  mutateLevel(l => { l.persons[pIdx].name = pr.name; l.persons[pIdx].trait = pr.trait; });
+}
+function addPersonQuick() {
+  const lv = state.levels[state.selectedLevelIdx];
+  if (!lv) return;
+  const pr = state.personPresets[lv.persons.length % state.personPresets.length] || { name: 'Cooly', trait: 0 };
+  mutateLevel(l => {
+    const slot = findFreeSlotForNewPerson(l);
+    if (!slot) { toast('Không còn ô trống để thêm nhân vật (hãy tăng kích thước lưới)'); return; }
+    l.persons.push({ name: pr.name, trait: pr.trait, conditions: [], gridId: slot.gridId, x: slot.x, y: slot.y });
+    const minReq = getMinRequiredMoves(l.persons.length);
+    if (l.levelMove < minReq) l.levelMove = minReq;
+    state.selectedPersonIdx = l.persons.length - 1;
+    state.inspectorTab = 'person';
+    toast(`Đã thêm ${pr.name} vào ${slot.gridId === GRID_ID.WaitGrid ? 'WaitGrid' : 'MainGrid'} (${slot.x}, ${slot.y})`);
+  });
+}
+function deletePerson(pIdx) {
+  mutateLevel(l => {
+    l.persons.splice(pIdx, 1);
+    state.selectedPersonIdx = Math.max(0, Math.min(state.selectedPersonIdx, l.persons.length - 1));
+  });
+}
+function movePersonToWait(pIdx) {
+  mutateLevel(l => {
+    const s = findFreeWaitSlot(l);
+    l.persons[pIdx].gridId = GRID_ID.WaitGrid; l.persons[pIdx].x = s.x; l.persons[pIdx].y = s.y;
+  });
+}
+
+// ============================================================
+// 8. OVERVIEW CURVE & TABLE
+// ============================================================
+function renderCurveCenter(el) {
+  const n = state.levels.length;
+  const W = 1000, H = 240, padL = 34, padR = 14, padT = 16, padB = 26;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const xs = i => padL + (n === 1 ? pw / 2 : (i / (n - 1)) * pw);
+  const ys = v => padT + ph - (Math.min(100, Math.max(0, v)) / 100) * ph;
+
+  let svg = '';
+  for (const g of [0, 25, 50, 75, 100]) {
+    const y = ys(g);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.07)"/>`;
+    svg += `<text x="4" y="${y + 3}" fill="#64748b" font-size="10">${g}</text>`;
+  }
+  for (let i = 5; i < n; i += 5) {
+    const x = (xs(i - 1) + xs(i)) / 2;
+    svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="rgba(59,130,246,0.22)" stroke-dasharray="3 4"/>`;
+    svg += `<text x="${x + 4}" y="${padT + 10}" fill="#60a5fa" font-size="10">W${Math.floor(i / 5) + 1}</text>`;
+  }
+
+  const ptsD = state.levels.map((l, i) => `${xs(i).toFixed(1)},${ys(getReport(l).difficulty).toFixed(1)}`).join(' ');
+  svg += `<polyline fill="none" stroke="#e2e8f0" stroke-width="2" points="${ptsD}"/>`;
+
+  let sumD = 0;
+  state.levels.forEach((lv, i) => {
+    const r = getReport(lv); sumD += r.difficulty;
+    const isBad = !r.isValid || !r.isSolvable || !r.isSolvableWithinMoves || !r.meetsMinMoveRule;
+    const isWarn = !isBad && checkWaveViolation(i);
+    const fill = isBad ? '#ef4444' : (isWarn ? '#f59e0b' : '#22c55e');
+    svg += `<circle cx="${xs(i).toFixed(1)}" cy="${ys(r.difficulty).toFixed(1)}" r="4.5" fill="${fill}" stroke="#0f141c" stroke-width="1.5" style="cursor:pointer" onclick="selectLevel(${i});setMode('edit')"><title>#${i+1} ${lv.name}: ${r.difficulty.toFixed(1)}</title></circle>`;
+    if (i % 5 === 0 || i === n - 1) svg += `<text x="${xs(i)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="10">${i + 1}</text>`;
+  });
+
+  const rows = state.levels.map((lv, i) => {
+    const r = getReport(lv);
+    const isBad = !r.isValid || !r.isSolvable || !r.isSolvableWithinMoves || !r.meetsMinMoveRule;
+    const isWarn = !isBad && checkWaveViolation(i);
+    const cls = isBad ? 'pill-bad' : (isWarn ? 'pill-warn' : 'pill-ok');
+    return `
+      <tr style="cursor:pointer" onclick="selectLevel(${i});setMode('edit')">
+        <td>${i + 1}</td>
+        <td><strong>${escapeHtml(lv.name)}</strong></td>
+        <td style="font-weight:700;color:${diffColor(r.difficulty)}">${r.difficulty.toFixed(1)}</td>
+        <td>${r.C.toFixed(2)}</td><td>${r.Dp.toFixed(2)}</td><td>${r.M.toFixed(2)}</td>
+        <td>${r.isSolvable ? r.minMoves : '?'} / ${r.levelMove}</td>
+        <td><span class="pill ${cls}">${isWarn ? 'Wave' : getStatusText(r)}</span></td>
+        <td onclick="event.stopPropagation()"><button class="btn btn-sm" onclick="selectLevel(${i});setMode('play')">Chơi</button></td>
+      </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="center-inner wide">
+      <div class="card">
+        <div class="row row-between" style="margin-bottom:10px">
+          <strong>Đường cong độ khó (${n} level · Trung bình ${(sumD / n).toFixed(1)})</strong>
+          <span class="hint-text">Xanh: Hợp lệ · Vàng: Cảnh báo Wave · Đỏ: Lỗi / Thiếu bước</span>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:240px;display:block">${svg}</svg>
+      </div>
+      <div class="card">
+        <div class="section-lbl">Bảng tổng hợp</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>#</th><th>Level</th><th>Độ khó</th><th>C</th><th>Dp</th><th>M</th><th>M* / Move</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderCenter() {
+  const el = document.getElementById('centerWorkspace');
+  if (!state.levels.length) { renderWelcome(el); return; }
+  if (state.mode === 'curve') { renderCurveCenter(el); return; }
+  if (state.mode === 'play') { renderPlaytestCenter(el); return; }
+  renderEditCenter(el);
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function renderAll() {
+  const has = state.levels.length > 0;
+  const layout = document.getElementById('mainLayout');
+  layout.classList.toggle('empty-mode', !has);
+  layout.classList.toggle('curve-mode', has && state.mode === 'curve');
+
+  document.getElementById('leftSidebar').style.display = has ? 'flex' : 'none';
+  document.getElementById('rightInspector').style.display = (has && state.mode !== 'curve') ? 'flex' : 'none';
+  document.getElementById('modeTabs').style.visibility = has ? 'visible' : 'hidden';
+  document.getElementById('btnExpJson').disabled = !has;
+  document.getElementById('miDup').style.display = has ? 'flex' : 'none';
+  document.getElementById('miFixMoves').style.display = has ? 'flex' : 'none';
+  document.getElementById('miCsv').style.display = has ? 'flex' : 'none';
+  document.getElementById('miClear').style.display = has ? 'flex' : 'none';
+
+  const tag = document.getElementById('sourceTag');
+  if (has && state.sourceFileName) { tag.style.display = 'inline-block'; tag.textContent = state.sourceFileName; }
+  else tag.style.display = 'none';
+
+  if (has) renderSidebar();
+  renderCenter();
+  if (has) renderInspector();
+}
+
+// Bootstrap
+loadFromLocal();
+syncWeightInputs();
+renderAll();
+</script>
+</body>
+</html>

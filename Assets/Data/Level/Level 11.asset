@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2dafde19f4b6c67459ae741a97b9ce4f, type: 3}
   m_Name: Level 11
   m_EditorClassIdentifier: Game.Data::Game.Data.Levels.LevelDataSO
-  levelMove: 20
+  levelMove: 14
   mainGrid:
     _gridSize: {x: 6, y: 7}
     _cellSize: {x: 0.5, y: 0.5}
@@ -74,14 +74,14 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 0dde0ebad47d21846aea423ec93421e4, type: 2}
     - {fileID: 0}
   personConfigs:
-  - definition: {fileID: 11400000, guid: 73bcbed022f58094b9316964ae64084c, type: 2}
+  - definition: {fileID: 11400000, guid: 3b394cda865540e44ba627efad38532b, type: 2}
     conditions:
-    - {fileID: 11400000, guid: c8b897cb29523da4e97a0b074e1131bc, type: 2}
+    - {fileID: 11400000, guid: fec2120a9041434987da9f6d8b03288a, type: 2}
     gridId: 1
     position: {x: 0, y: 0}
-  - definition: {fileID: 11400000, guid: f6f64bf471d84d5ba84ff8e81278e00e, type: 2}
+  - definition: {fileID: 11400000, guid: f3762156b6d64ce19977760252fbc050, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 7b4a02bb7c462774ea56c3203a0c985a, type: 2}
+    - {fileID: 11400000, guid: 098c314aab69cc84cbd8d0f3381dfb38, type: 2}
     gridId: 1
     position: {x: 0, y: 1}
   levelEnvironmentPrefabs:

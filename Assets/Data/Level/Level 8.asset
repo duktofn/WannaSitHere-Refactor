@@ -25,12 +25,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
-    - {fileID: 11400000, guid: 5b7545e8482ae83439d710cd88aaf5ac, type: 2}
+    - {fileID: 11400000, guid: 87a7f70af58ed4247854cf40ab19a385, type: 2}
     - {fileID: 11400000, guid: d602d194e65cd7f4098c72dd0c9944ac, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
+    - {fileID: 11400000, guid: 952581fe814f93e4081cfe2a12f232e7, type: 2}
     - {fileID: 11400000, guid: 5b7545e8482ae83439d710cd88aaf5ac, type: 2}
-    - {fileID: 11400000, guid: d602d194e65cd7f4098c72dd0c9944ac, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
@@ -56,48 +56,48 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 0dde0ebad47d21846aea423ec93421e4, type: 2}
     - {fileID: 11400000, guid: 0dde0ebad47d21846aea423ec93421e4, type: 2}
   personConfigs:
-  - definition: {fileID: 11400000, guid: 73bcbed022f58094b9316964ae64084c, type: 2}
+  - definition: {fileID: 11400000, guid: ef9c979cd1e24a27a5e2ce2012f01812, type: 2}
     conditions:
+    - {fileID: 11400000, guid: 6ced08057fdf2ea49995dc562201a1c2, type: 2}
     - {fileID: 11400000, guid: 5c863a754f6b45dcb52977993aac56e5, type: 2}
-    - {fileID: 11400000, guid: fec2120a9041434987da9f6d8b03288a, type: 2}
     gridId: 1
     position: {x: 1, y: 0}
-  - definition: {fileID: 11400000, guid: 17f260b087794fc58d53e04c6b0b786f, type: 2}
+  - definition: {fileID: 11400000, guid: 4c9fd36ffbc368b4b963a0be092f61f5, type: 2}
     conditions:
-    - {fileID: 11400000, guid: f48fc43cc7044601aeba8bf268a5ecd5, type: 2}
-    - {fileID: 11400000, guid: 0a842a9cb9b14bc3b2897597548963a9, type: 2}
+    - {fileID: 11400000, guid: 38934d0ac92a4c348c20829958176100, type: 2}
+    - {fileID: 11400000, guid: 828a096e1e6a4a7aa3c6200e7b97eb21, type: 2}
     gridId: 1
     position: {x: 2, y: 0}
   - definition: {fileID: 11400000, guid: c9b830ad51b272f4bb8bbb6c4e533f0e, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 5c863a754f6b45dcb52977993aac56e5, type: 2}
-    - {fileID: 11400000, guid: efd2bab7660a49b59836880c9e5f4e42, type: 2}
+    - {fileID: 11400000, guid: 5257cf4ccf874b69b8813fc4f690985c, type: 2}
+    - {fileID: 11400000, guid: fec2120a9041434987da9f6d8b03288a, type: 2}
     gridId: 1
     position: {x: 3, y: 0}
-  - definition: {fileID: 11400000, guid: 9523296b1b52d6f428b666cc6e51ced4, type: 2}
+  - definition: {fileID: 11400000, guid: 1c2bbd4630cc4bc9b5354b48b864f290, type: 2}
     conditions:
-    - {fileID: 11400000, guid: f48fc43cc7044601aeba8bf268a5ecd5, type: 2}
-    - {fileID: 11400000, guid: 35513317b99a8c7489a5d74186f428cd, type: 2}
+    - {fileID: 11400000, guid: 02fdf4cc0f9245699b27863ca2c37b24, type: 2}
     gridId: 1
     position: {x: 4, y: 0}
-  - definition: {fileID: 11400000, guid: 3b394cda865540e44ba627efad38532b, type: 2}
+  - definition: {fileID: 11400000, guid: f3762156b6d64ce19977760252fbc050, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 5c863a754f6b45dcb52977993aac56e5, type: 2}
+    - {fileID: 11400000, guid: 0a842a9cb9b14bc3b2897597548963a9, type: 2}
     gridId: 1
     position: {x: 1, y: 1}
   - definition: {fileID: 11400000, guid: f6f64bf471d84d5ba84ff8e81278e00e, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 30982bc6f9df4973a99e25db8b539778, type: 2}
+    - {fileID: 11400000, guid: 828a096e1e6a4a7aa3c6200e7b97eb21, type: 2}
     gridId: 1
     position: {x: 2, y: 1}
-  - definition: {fileID: 11400000, guid: ef9c979cd1e24a27a5e2ce2012f01812, type: 2}
+  - definition: {fileID: 11400000, guid: 86d445f7ad6b4fb3bd533efbd38741e5, type: 2}
     conditions:
-    - {fileID: 11400000, guid: f48fc43cc7044601aeba8bf268a5ecd5, type: 2}
+    - {fileID: 11400000, guid: 6b494f92c940413891db6f0115aa87fe, type: 2}
+    - {fileID: 11400000, guid: 828a096e1e6a4a7aa3c6200e7b97eb21, type: 2}
     gridId: 1
     position: {x: 3, y: 1}
-  - definition: {fileID: 11400000, guid: 74f2b12748d44f0dac24d63d4189b114, type: 2}
+  - definition: {fileID: 11400000, guid: 5670d5ea762514d46b65eee83b0dd6f8, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 02fdf4cc0f9245699b27863ca2c37b24, type: 2}
+    - {fileID: 11400000, guid: c1e5684cb81b45039372701f45c2dc76, type: 2}
     gridId: 1
     position: {x: 4, y: 1}
   levelEnvironmentPrefabs:

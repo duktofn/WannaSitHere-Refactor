@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2dafde19f4b6c67459ae741a97b9ce4f, type: 3}
   m_Name: Level 4
   m_EditorClassIdentifier: Game.Data::Game.Data.Levels.LevelDataSO
-  levelMove: 20
+  levelMove: 18
   mainGrid:
     _gridSize: {x: 4, y: 3}
     _cellSize: {x: 0.5, y: 0.5}
@@ -25,7 +25,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 632f39c359eb5e14ca85291f776f7a51, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
-    - {fileID: 11400000, guid: a1b2c3d4e5f60718293a4b5c6d7e8f90, type: 2}
+    - {fileID: 11400000, guid: 5b7545e8482ae83439d710cd88aaf5ac, type: 2}
     - {fileID: 11400000, guid: b2c3d4e5f60718293a4b5c6d7e8f90a1, type: 2}
     - {fileID: 11400000, guid: 1217a5af7795f38469f1af54e359ef18, type: 2}
     - {fileID: 11400000, guid: 632f39c359eb5e14ca85291f776f7a51, type: 2}
@@ -46,19 +46,20 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 0dde0ebad47d21846aea423ec93421e4, type: 2}
     - {fileID: 11400000, guid: 0dde0ebad47d21846aea423ec93421e4, type: 2}
   personConfigs:
-  - definition: {fileID: 11400000, guid: 73bcbed022f58094b9316964ae64084c, type: 2}
+  - definition: {fileID: 11400000, guid: 3651762d60b3420c9ebd50ff0891a8d1, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 56be8f26cc282174c8fdee2508ac07b9, type: 2}
+    - {fileID: 11400000, guid: 8c387350275c4de29bbf929e11bc98fa, type: 2}
     gridId: 1
     position: {x: 0, y: 0}
-  - definition: {fileID: 11400000, guid: 3b394cda865540e44ba627efad38532b, type: 2}
+  - definition: {fileID: 11400000, guid: d45078cf1c94450b8d07315e671f1ad6, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 0a842a9cb9b14bc3b2897597548963a9, type: 2}
+    - {fileID: 11400000, guid: 8c387350275c4de29bbf929e11bc98fa, type: 2}
     gridId: 1
     position: {x: 1, y: 0}
-  - definition: {fileID: 11400000, guid: 9523296b1b52d6f428b666cc6e51ced4, type: 2}
+  - definition: {fileID: 11400000, guid: 5670d5ea762514d46b65eee83b0dd6f8, type: 2}
     conditions:
-    - {fileID: 11400000, guid: 098c314aab69cc84cbd8d0f3381dfb38, type: 2}
+    - {fileID: 11400000, guid: 5358cec2b0004727bd102e488544c6d4, type: 2}
+    - {fileID: 11400000, guid: 5c863a754f6b45dcb52977993aac56e5, type: 2}
     gridId: 1
     position: {x: 2, y: 0}
   levelEnvironmentPrefabs:
